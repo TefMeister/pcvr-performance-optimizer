@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.2 (being built), 2026-12-11: fixes from the first real-headset tour of Silent Hill 2 (FAULTS.md F-037, F-038, F-045, F-046)
+
+- A lowering that does not move the frame rate, the slowest frames or the late frames (by 0.5 a second, or 1 point of
+  late frames) is taken back at once and that setting is not lowered again: the headset picture at 90% was kept though
+  it changed the slowest frames from 66.1 to 66.2 only.
+- A run with "I'll wear the headset" says "the real headset" in its result (preflight's choice reaches the tour, and
+  `launch_game` puts it right).
+- `report_crash` books a stop with no crash sign (no crash line in the log, no crash reporter up) as a stop: the spot is
+  tried again (up to 3 stops) instead of being dropped for good after two.
+- `launch_game` closes a crash reporter left up from an earlier crash first (a polite close, then ended: Unreal's
+  reporter ignores the polite one): two starts after a crash sat 3 minutes while it was up. What else blocked those
+  starts is not known yet.
+- `install.ps1` builds first when the source is newer than the last build, and stops before copying anything while
+  The Optimizer's window is open (it never closes it: a run may be going).
+
 ## 0.1.1 (being built), 2026-11-21: fixes from the first look inside Silent Hill 2
 
 - The frame meter no longer locks its own frame file while the game runs: the toolbox measures exactly then, and every

@@ -129,7 +129,8 @@ def _next(game, tour):
         r = tour["revert"]
         k = _knobs(tour)[r["knob"]]
         return {"do": "set", "knob": r["knob"], "to": str(k["steps"][r["to"]]), "live": K.live_ok(k), "dir": "back",
-                "say": f"put {k['label']} back to {K.shown(k, k['steps'][r['to']])}: the raise did not hold"}
+                "say": f"put {k['label']} back to {K.shown(k, k['steps'][r['to']])}: "
+                       + r.get("why", "the raise did not hold")}
     if ph == "cost":
         return {"do": "connector_cost", "spot": tour["tuning_spot"],
                 "say": "measure the connector's own cost at the tuning spot (with it, then without it)"}
@@ -192,6 +193,9 @@ def _tune(game, tour):
     live = [k for k in knobs if K.live_ok(k)]
     rest = [k for k in knobs if not K.live_ok(k)]
     v = tour["tune_verdict"]
+    if v and v.get("result") == "fails":                   # F-037: a setting whose lowering bought nothing stays put
+        live = [k for k in live if k["id"] not in tour.get("no_help", [])]
+        rest = [k for k in rest if k["id"] not in tour.get("no_help", [])]
     k, to, how = D.choose(live, tour["levels"], tour["ceilings"], v) if live else (None, "", "locked")
     if k is None and rest:
         k, to, how = D.choose(rest, tour["levels"], tour["ceilings"], v)
@@ -267,28 +271,49 @@ def measured(game, rows, gpu):
         save(game, tour)
         return v
     tour["short_tries"] = 0
+    prev = e.get("last")
     e["last"] = rec
     if ph == "visiting":
         e["first"], e["status"] = rec, "done"
     elif ph == "final":
         tour["lap_done"].append(sid)
     elif ph == "tuning":
-        _tuned_result(tour, v)
+        _tuned_result(tour, v, prev, rec)
     tour["at"], tour["step"] = None, "reach"
     save(game, tour)
     return v
 
 
-def _tuned_result(tour, v):
+def helped(before, after):
+    """Did a lowering move the numbers it was made for? (F-037: the headset picture at 90% left the slowest frames at
+    66.1 -> 66.2 and was kept.) Yes when the average or the slowest 1% rose by at least LOWER_HELP_MIN_FPS, or the
+    share of late frames fell by at least LOWER_HELP_MIN_LATE_PCT. Unknown (no numbers before): yes."""
+    b, a = (before or {}).get("summary"), (after or {}).get("summary")
+    if not b or not a:
+        return True
+    return (a["fps"] - b["fps"] >= C.LOWER_HELP_MIN_FPS or a["low1_fps"] - b["low1_fps"] >= C.LOWER_HELP_MIN_FPS
+            or b["late_pct"] - a["late_pct"] >= C.LOWER_HELP_MIN_LATE_PCT)
+
+
+def _tuned_result(tour, v, prev=None, rec=None):
     pend, tour["pending"] = tour["pending"], None
     tour["tune_verdict"] = v
     if not pend:
         return
     tour["changes"][-1]["result"] = v["result"]
     if pend["dir"] == "raise" and v["result"] == "fails":
-        tour["revert"] = {"knob": pend["knob"], "to": pend["from"]}
+        tour["revert"] = {"knob": pend["knob"], "to": pend["from"], "why": "the raise did not hold"}
         tour["ceilings"][pend["knob"]] = pend["to"]
         tour["tune_verdict"] = {"result": "holds", "bound": None, "room": True}    # it held before the raise
+    elif pend["dir"] == "lower" and v["result"] == "fails" and not helped(prev, rec):
+        # F-037: a lowering that costs looks and buys nothing is taken back, and that setting is not lowered again
+        tour["revert"] = {"knob": pend["knob"], "to": pend["from"],
+                          "why": "lowering it did not move the frame rate or the slowest frames"}
+        tour.setdefault("no_help", []).append(pend["knob"])
+        tour["changes"][-1]["result"] = "fails, no help: taken back"
+        if prev:
+            tour["spots"][tour["at"]]["last"] = prev      # the next change is judged against the state before this one
+            tour["tune_verdict"] = prev["verdict"]
 
 
 def left(game):
@@ -308,6 +333,27 @@ def crashed(game):
         _leave(tour, "could not be reached: the game crashed on the way there, twice")
     else:
         tour["step"], tour["need_restart"] = "reach", True
+    save(game, tour)
+
+
+def stopped(game):
+    """The game stopped with no crash sign (quit by hand, a start with no pictures): the spot is reached again; it is
+    not counted as a crash. After STOPS_PER_SPOT such stops the spot is left, so a tour never loops."""
+    tour = load(game)
+    tour["here"] = None
+    e = _entry(tour, tour["at"])
+    e["stops"] = e.get("stops", 0) + 1
+    if e["stops"] > C.STOPS_PER_SPOT:
+        e["status"] = "unreachable"
+        _leave(tour, f"could not be reached: the game stopped on the way there {e['stops']} times (no crash sign)")
+    else:
+        tour["step"], tour["need_restart"] = "reach", True
+    save(game, tour)
+
+
+def set_headset(game, headset):
+    tour = load(game)
+    tour["headset"] = bool(headset)
     save(game, tour)
 
 

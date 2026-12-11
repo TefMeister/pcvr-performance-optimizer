@@ -9,6 +9,19 @@ $HelpersTag = "v0.121.0"
 $HelperFiles = @("menu_o_matic.py", "mom_expect.py", "mom_known.py", "mom_record.py", "mom_route.py", "mom_run.py",
                  "mom_state.py", "mom_steps.py", "mom_window.py", "move_o_matic.py", "state_o_matic.py", "README.md")
 
+# F-045 (2026-11-21): run from the source folder, a change made since the last build.bat was not installed; build first
+$build = Join-Path $PSScriptRoot "build.bat"
+$built = Join-Path $PSScriptRoot "dist\TheOptimizer.exe"
+if ($From -eq "" -and (Test-Path $build) -and (Test-Path (Join-Path $PSScriptRoot "app"))) {
+    $stamp = if (Test-Path $built) { (Get-Item $built).LastWriteTime } else { [datetime]::MinValue }
+    $newer = Get-ChildItem -Recurse -File (Join-Path $PSScriptRoot "app"), (Join-Path $PSScriptRoot "engine"), (Join-Path $PSScriptRoot "toolbox"), (Join-Path $PSScriptRoot "runner"), (Join-Path $PSScriptRoot "job"), (Join-Path $PSScriptRoot "packs") -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notmatch "__pycache__" -and $_.LastWriteTime -gt $stamp } | Select-Object -First 1
+    if ($newer) {
+        Write-Output "The source is newer than the last build ($($newer.Name)): building first."
+        & cmd /c "`"$build`""
+        if ($LASTEXITCODE -ne 0) { Write-Output "The build failed: nothing was installed."; exit 1 }
+    }
+}
 if ($From -eq "") { $From = if (Test-Path (Join-Path $PSScriptRoot "dist\TheOptimizer.exe")) { Join-Path $PSScriptRoot "dist" } else { $PSScriptRoot } }
 if (-not (Test-Path (Join-Path $From "TheOptimizer.exe"))) { throw "TheOptimizer.exe is not in $From (run build.bat first)" }
 
@@ -20,6 +33,10 @@ if ([version]$ver -lt [version]"3.12") { Write-Output "Python $ver is too old: T
 
 # 2. the app
 $to = Join-Path $env:LOCALAPPDATA "Programs\TheOptimizer"
+# F-045: its window open holds TheOptimizer.exe ("file in use" halfway through the copy); say so before copying anything.
+# It is never closed from here: a tour may be running in it.
+$open = Get-Process TheOptimizer -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($to, [StringComparison]::OrdinalIgnoreCase) }
+if ($open) { Write-Output "The Optimizer's window is open: close it (Stop first if a run is going), then run this again. Nothing was changed."; exit 1 }
 New-Item -ItemType Directory -Force $to | Out-Null
 foreach ($f in "TheOptimizer.exe", "optimizer.ico", "README.md", "LICENSE") {
     if (Test-Path (Join-Path $From $f)) { Copy-Item (Join-Path $From $f) (Join-Path $to $f) -Force }

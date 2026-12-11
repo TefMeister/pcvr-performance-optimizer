@@ -177,6 +177,62 @@ def swap_end(pack):
 
 
 # ---- crash signs -----------------------------------------------------------------------------------------------
+REPORTER_DEFAULT = "CrashReportClient.exe"     # Unreal's crash reporter; a pack names its own in crash_signs.reporter
+
+
+def _reporter(pack):
+    return (pack.get("crash_signs") or {}).get("reporter", REPORTER_DEFAULT) or ""
+
+
+def crash_reporter_up(pack):
+    """The crash reporter's name when one is running (a crash left it up), else None."""
+    name = _reporter(pack)
+    return f"{name} is up" if name and _up(name) else None
+
+
+def close_crash_reporters(pack):
+    """F-038/F-046: close crash reporter windows left from an earlier crash before a launch (two starts sat 3 minutes
+    while one was up). A polite close first; the Unreal reporter ignores it (KNOWN.md 2026-11-21), so then it is ended:
+    it is a leftover of a game that is already gone, never the game. How many were up."""
+    name = _reporter(pack)
+    if not name or not _up(name):
+        return 0
+    n = max(1, _count(name))
+    log(pack["name"], f"launch: {n} crash reporter(s) ({name}) left up from an earlier crash: closing them first")
+    if os.environ.get("OPTIMIZER_FAKE_REPORTER"):          # tests: nothing real is ever closed
+        os.environ["OPTIMIZER_FAKE_REPORTER"] = "0"
+        return n
+    subprocess.run(["taskkill", "/IM", name], capture_output=True)
+    if not _gone(name, C.REPORTER_CLOSE_WAIT_S):
+        log(pack["name"], f"launch: {name} ignored the polite close: ended")
+        subprocess.run(["taskkill", "/F", "/IM", name], capture_output=True)
+        _gone(name, C.REPORTER_CLOSE_WAIT_S)
+    return n
+
+
+def _up(name):
+    """Is a crash reporter running? Its own look (never the game's faked one); OPTIMIZER_FAKE_REPORTER=<count> in tests"""
+    return _count(name) > 0
+
+
+def _count(name):
+    fake = os.environ.get("OPTIMIZER_FAKE_REPORTER")
+    if fake is not None and fake != "":
+        return int(fake)
+    if os.name != "nt":
+        return 0
+    r = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {name}", "/FO", "CSV", "/NH"], capture_output=True, text=True)
+    return sum(1 for ln in r.stdout.splitlines() if ln.lower().startswith(f'"{name.lower()}"'))
+
+
+def _gone(name, seconds):
+    t0 = time.time()
+    while time.time() - t0 < seconds:
+        if not _up(name):
+            return True
+        time.sleep(0.25)
+    return not _up(name)
+
 def _crash_log(pack):
     return _x((pack.get("crash_signs") or {}).get("log") or "")
 

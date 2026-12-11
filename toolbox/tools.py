@@ -102,9 +102,16 @@ class Box:
             notes += F.check_applied(self.game)
         ok = not problems
         with open(os.path.join(C.game_dir(self.game), "preflight.json"), "w", encoding="utf-8") as f:
-            json.dump({"ok": ok, "when": time.time(), "problems": problems}, f)
+            json.dump({"ok": ok, "when": time.time(), "problems": problems, "headset": bool(headset)}, f)
         say = ("everything is in place" if ok else "NOT ready: " + "; ".join(problems))
         return {"ok": ok, "problems": problems, "notes": notes, "say": say}
+
+    def _preflight_headset(self):
+        try:
+            with open(os.path.join(C.game_dir(self.game), "preflight.json"), encoding="utf-8") as f:
+                return bool(json.load(f).get("headset"))
+        except (OSError, ValueError):
+            return False
 
     def _meter_on(self):
         from engine import cli
@@ -134,10 +141,17 @@ class Box:
             raise Refused("the game is already running")
         if self.startup and "could NOT" in self.startup:
             raise Refused(self.startup)
+        closed = G.close_crash_reporters(self.pack)      # F-038/F-046: a reporter left up blocks the next start
+        t = self._tour()
+        if t is not None and bool(t.get("headset")) != bool(headset):
+            T.set_headset(self.game, headset)               # F-037: the result says which headset it measured with
         G.launch(self.pack, where, headset)
         up = G.wait_running(self.pack, True, C.LAUNCH_WAIT_S)
-        return {"launched": up, "say": "the game is starting: walk to_play, then spot_arrived" if up
-                else "the game did not start (a failed launch)", "to_play": self.pack.get("to_play")}
+        say = ("the game is starting: walk to_play, then spot_arrived" if up
+               else "the game did not start (a failed launch)")
+        if closed:
+            say = f"closed {closed} crash reporter window(s) left from an earlier crash first; " + say
+        return {"launched": up, "say": say, "to_play": self.pack.get("to_play")}
 
     def quit_game(self):
         ok, said = G.quit_game(self.pack)
@@ -163,7 +177,7 @@ class Box:
         if os.path.isfile(self.exe):
             st = os.stat(self.exe)
             build = f"{st.st_size}-{int(st.st_mtime)}"
-        T.begin(self.game, self.pack, build=build, exe=self.exe)
+        T.begin(self.game, self.pack, build=build, exe=self.exe, headset=self._preflight_headset())
         spots = SP.active(self.game)
         return {"spots": [{"id": s["id"], "label": s["label"]} for s in spots],
                 "say": f"{len(spots)} spot(s) to visit: " + ", ".join(s["label"] for s in spots)}
@@ -287,9 +301,16 @@ class Box:
         return {"say": "god mode on"}
 
     def report_crash(self):
-        T.crashed(self.game)
+        sign = G.crash_seen(self.pack) or G.crash_reporter_up(self.pack)
+        if sign:
+            T.crashed(self.game)
+            what = f"noted: the game crashed ({sign})"
+        else:   # F-037: a start quit by hand (no headset pictures) was booked as a crash and the spot was dropped
+            T.stopped(self.game)
+            what = ("noted: the game stopped, but there is no crash sign (no crash line in its log, no crash "
+                    "reporter): booked as a stop, not a crash; the spot is tried again")
         back = self._after_quit() if not self._running() else None
-        return {"say": "noted: the game crashed" + (f"; {back}" if back else "")}
+        return {"say": what + (f"; {back}" if back else "")}
 
     def report_death(self):
         T.died(self.game)

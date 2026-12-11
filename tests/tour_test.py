@@ -343,9 +343,16 @@ def restart_only_settings_come_last():
     def judge(spot, lv):
         return (smooth, {"load_avg": 60}) if lv["dlss"] == 0 else (heavy, {"load_avg": 97})
     seen = drive("t6j", judge, stop_at={"apply_all"})
-    sets = [s["knob"] for s in seen if s["do"] == "set"]
+    sets = [s["knob"] for s in seen if s["do"] == "set" and s.get("dir") != "back"]
+    backs = [s["knob"] for s in seen if s["do"] == "set" and s.get("dir") == "back"]
     restarts = [s for s in seen if s["do"] == "reach" and s.get("restart")]
     check(sets[:3] == ["rt", "shadow", "dlss"], f"restart_only_settings_come_last: live ones first ({sets})")
+    # F-037 (2026-11-22 headset tour): a lowering that leaves the numbers where they were is taken back
+    check(backs[:2] == ["rt", "shadow"] and sets.count("rt") == 1,
+          f"lowering_that_buys_nothing_is_taken_back: rt and shadow put back, rt not lowered again ({backs})")
+    tour = TR.load("t6j")
+    check(set(tour.get("no_help", [])) >= {"rt", "shadow"} and tour["levels"]["rt"] == tour["start"]["rt"],
+          "lowering_that_buys_nothing_is_taken_back: they stand where they started")
     check(bool(restarts), "restart_only_settings_come_last: a restart-only change is followed by a relaunch and a reach")
 
 

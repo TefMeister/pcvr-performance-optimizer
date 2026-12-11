@@ -38,7 +38,9 @@ shadows"), so the window can show the person what is happening.
 ## 3. When something goes wrong
 
 - **The game crashed** (`game_state` says it is not running, or says crashed, while you were reaching or at a spot):
-  call `report_crash`, then `next_step` (the tour retries once, then moves on).
+  call `report_crash`, then `next_step` (the tour retries once, then moves on). Its `say` tells a crash (a crash line
+  in the game's log, a crash reporter up) from a stop with no crash sign; a stop is retried, not counted as a crash.
+  A crash reporter left up is closed by `launch_game` itself.
 - **The player died** at a spot: call `report_death`, then `next_step`.
 - **A launch failed** (`launch_game` says the game did not start): call `game_state`, then try `launch_game` once
   more. **Three failed launches in a row: stop.**
