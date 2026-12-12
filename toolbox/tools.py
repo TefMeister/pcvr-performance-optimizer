@@ -381,6 +381,8 @@ class Box:
         back = self._after_quit()
         if back:
             said.append(back)
+        if not self._running():
+            G.vrbench_off(self.pack)          # a start that never ran the game left VR Bench on (2026-12-12)
         if self._tour():
             T.stop(self.game, why)
             F.result(self.game)

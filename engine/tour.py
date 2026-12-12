@@ -80,7 +80,7 @@ def begin(game, pack, build=None, headset=False, exe=None, target=None):
             "target": C.target_hz(target) if target is not None else float(pack.get("target", C.DEFAULT_TARGET_FPS)),
             "target_picked": target is not None, "settle": pack.get("settle", 5),
             "godmode": pack.get("godmode"), "has_connector": bool(pack.get("connector")),
-            "lanes_prefix": pack.get("lanes_prefix"),
+            "lanes_prefix": pack.get("lanes_prefix"), "engine": pack.get("engine"),
             "knobs": knobs, "levels": levels, "start": dict(levels), "ceilings": {}, "live_read": False,
             "phase": "visiting", "round": 0, "lap_done": [], "at": None, "step": "reach", "spots": {},
             "tuning_spot": None, "processor": [], "tune_verdict": None, "pending": None, "revert": None,
@@ -327,6 +327,8 @@ def measured(game, rows, gpu):
         with_ = (e.get("first") or e.get("last") or {}).get("summary")
         tour["survey"]["results"].setdefault(cur["knob"], {})[sid] = {"with": with_, "without": summary,
                                                                      "label": e.get("label") or sid}
+        tour["changes"].append({"knob": cur["knob"], "dir": "measured without", "spot": sid,
+                                "before": with_, "after": summary})
         tour["revert"] = {"knob": cur["knob"], "to": tour["start"][cur["knob"]],
                           "why": "its one test is done: back as it was"}
         tour["survey"]["cur"] = None
@@ -357,12 +359,21 @@ def helped(before, after):
             or b["late_pct"] - a["late_pct"] >= C.LOWER_HELP_MIN_LATE_PCT)
 
 
+def _numbers(before, after, spot):
+    """A change's numbers for the cost table (OPT-009): the frame rate, slowest 1% and pacing before and after."""
+    def pick(r):
+        s = (r or {}).get("summary") or {}
+        return {k: s.get(k) for k in ("fps", "low1_fps", "late_pct", "uneven_pct")}
+    return {"before": pick(before), "after": pick(after), "spot": spot}
+
+
 def _tuned_result(tour, v, prev=None, rec=None):
     pend, tour["pending"] = tour["pending"], None
     tour["tune_verdict"] = v
     if not pend:
         return
     tour["changes"][-1]["result"] = v["result"]
+    tour["changes"][-1].update(_numbers(prev, rec, tour["at"]))
     bad, why = GD.stepped(prev, rec)
     if bad:                                  # OPT-008: faster or not, a change that makes motion stepped is refused
         tour["revert"] = {"knob": pend["knob"], "to": pend["from"], "why": "the stepping guard: " + why}

@@ -256,7 +256,7 @@ def survey(nmc):
           "survey: the pack turned off for one test at each of the 2 worst spots, put back after each")
     res = tour["survey"]["results"]["nmc"]
     check(set(res) == {"save:Megaton", "save:Novac"}, "survey: measured at the two worst spots only")
-    check(tour["levels"]["nmc"] == 1 and all(c.get("knob") != "nmc" or c["dir"] in ("survey", "back")
+    check(tour["levels"]["nmc"] == 1 and all(c.get("knob") != "nmc" or c["dir"] in ("survey", "back", "measured without")
                                              for c in tour["changes"]),
           "survey: never tuned: the pack is on as it was")
     F.apply("fo-s")

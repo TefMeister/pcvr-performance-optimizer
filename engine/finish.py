@@ -149,6 +149,17 @@ def result(game):
     os.makedirs(C.game_dir(game), exist_ok=True)
     with open(os.path.join(C.game_dir(game), "result.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
+    if tour["phase"] in ("done", "stopped") and not tour.get("shelved"):       # OPT-009: once per tour
+        from engine import shelve as SH
+        tour["shelved"] = SH.shelve(game, tour)
+        T.save(game, tour)
+        lines.append("  " + tour["shelved"])
+        with open(os.path.join(C.game_dir(game), "result.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        from engine import shelve as SH2
+        SH2.card(game, tour)                     # the card's copy of result.txt holds the shelf line too
+    elif tour.get("shelved"):
+        lines.append("  " + tour["shelved"])
     return lines
 
 

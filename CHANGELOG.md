@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.10 (being built), 2026-12-12: every tour shelved for Gold Digger (the feature round, part 7: OPT-009)
+
+- Every tour, finished or stopped, leaves a **tour card** (`<The Optimizer's folder>\<game>\tours\<when>`): the whole
+  tour, the result, the spots, the spot markers, and `costs.tsv`, one line per change with the frame rate, slowest 1%
+  and pacing before and after and the ms a frame it cost or saved (the survey's packs too): the table that lets what
+  each setting costs be learned across games.
+- With Lanes on the PC, Gold Digger gets the card on its own shelf, `optimizer`, under the game's Lanes project
+  (`gd.py add`); without it the card stays and the result says where. Once per tour; the pretend game never.
+- Fixed (FAULTS F-383, the first The Darkness tour): a start script (.ps1) was started detached, and PowerShell with no
+  console does nothing: three starts, no game. Scripts now start without a window. A stop with no game running also
+  switches VR Bench off again and gives its one-game lock back.
+- Tests: `tests/shelve_test.py`.
+
 ## 0.1.9 (being built), 2026-12-12: the stepping guard (the feature round, part 6: OPT-008)
 
 - A setting a pack marks `adds_eye_lag` or `adds_jitter` (alternate-eye rendering and the like) is never a lever: the

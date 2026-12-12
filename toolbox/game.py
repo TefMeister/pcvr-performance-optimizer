@@ -19,6 +19,9 @@ from engine import saves as SV
 from engine import settings as C
 
 DETACHED = 0x00000008 | 0x00000200          # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: the game outlives us
+# A script (a .ps1 start script) is NOT started detached: PowerShell with no console at all does nothing and exits 0
+# (found 2026-12-12, the first The Darkness tour: three starts, no game). Without a window it runs as it should.
+NO_WINDOW = 0x08000000 | 0x00000200         # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
 
 
 def log(game, text):
@@ -145,10 +148,14 @@ def launch(pack, where, headset=False):
     if la.get("vrbench"):
         ok, said = vrbench("start", pack)
         log(pack["name"], f"launch: VR Bench on for the game first: {said}")
+        if ok:
+            with open(_vb_mark(pack), "w", encoding="utf-8") as f:
+                json.dump({"when": time.time()}, f)
         if not ok:
             raise RuntimeError("VR Bench could not be switched on for the game (its menus need its buttons): " + said)
     log(pack["name"], "launch: " + " ".join(cmd) + (f"  (the spot's values: {', '.join(spot_env)})" if spot_env else ""))
-    kw = {"creationflags": DETACHED} if os.name == "nt" else {"start_new_session": True}
+    script = where.lower().endswith((".ps1", ".bat", ".cmd"))
+    kw = {"creationflags": NO_WINDOW if script else DETACHED} if os.name == "nt" else {"start_new_session": True}
     subprocess.Popen(cmd, cwd=os.path.dirname(where), env=env, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
     _mark_log_start(pack)
@@ -169,6 +176,7 @@ def quit_game(pack):
     q = pack.get("quit") or {}
     exe = P.exe_path(pack) or pack["exe"]
     if not C.game_running(exe):
+        vrbench_off(pack)
         return True, "the game was not running"
     if q.get("bridge_cmd"):
         log(pack["name"], f"quit: the game's own quit through the Game Bridge ({q['bridge_cmd']})")
@@ -195,9 +203,7 @@ def quit_game(pack):
     else:
         return False, "the pack has no quit of the game's own: not killed, still running"
     if wait_running(pack, False, C.QUIT_WAIT_S):
-        if (pack.get("launch") or {}).get("vrbench"):
-            ok, said = vrbench("stop", pack)
-            log(pack["name"], f"quit: VR Bench switched off again: {said}")
+        vrbench_off(pack)
         return True, "the game closed by its own quit"
     return False, (f"the game is still running {C.QUIT_WAIT_S:g} s after its own quit. It was NOT killed; "
                    f"it needs the person")
@@ -235,6 +241,29 @@ def vrbench_dir():
         if os.path.isfile(os.path.join(c, "vrbench.py")):
             return c
     return None
+
+
+def _vb_mark(pack):
+    return os.path.join(C.game_dir(pack["name"]), "vrbench_on.json")
+
+
+def vrbench_off(pack):
+    """VR Bench off again, and the one-game lock its start took given back, when this toolbox switched it on (a quit,
+    a stop, a launch that never started the game). (ok, what it said); nothing to do: (True, "")."""
+    if not os.path.isfile(_vb_mark(pack)):
+        return True, ""
+    ok, said = vrbench("stop", pack)
+    d = vrbench_dir()
+    if d and not os.environ.get("OPTIMIZER_FAKE_VRBENCH"):
+        clash = os.path.join(os.path.dirname(d), "clash.py")
+        if os.path.isfile(clash):
+            subprocess.run([sys.executable, clash, "release", "live"], capture_output=True, text=True, timeout=60)
+    try:
+        os.remove(_vb_mark(pack))
+    except OSError:
+        pass
+    log(pack["name"], f"VR Bench switched off again: {said}")
+    return ok, said
 
 
 def vrbench(action, pack):
