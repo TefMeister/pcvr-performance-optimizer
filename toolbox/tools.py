@@ -221,7 +221,7 @@ class Box:
         for k in tour["knobs"]:                        # live-only values are lost at every start: send them again
             i = tour["levels"].get(k["id"])
             if i is not None and K.live_ok(k) and k.get("keep") is None:
-                ok, _ = K.push_live(k, k["steps"][i])
+                ok, _ = K.push_live(k, k["steps"][i], self.exe)
                 sent.append(f"{k['label']} {k['steps'][i]}" + ("" if ok else " (not sent)"))
         return {"say": "arrived" + (f"; sent again: {', '.join(sent)}" if sent else "")}
 
@@ -278,14 +278,14 @@ class Box:
         if K.live_ok(k):
             if not self._running():
                 raise Refused(f"{k['label']} is changed live, and the game is not running")
-            ok, said = K.push_live(k, to)
+            ok, said = K.push_live(k, to, self.exe)
             if not ok:
                 raise Refused(said)
             how = "changed live"
         else:
             if self._running():
                 raise Refused(f"{k['label']} is not safe to change live: quit_game first, then set it")
-            if k.get("kind") == "live_cvar":
+            if k.get("kind") in ("live_cvar", "bridge_value"):
                 raise Refused(f"{k['label']} lives only in the running game and is not safe live: it cannot be set")
             K.set_value(k, to, {"exe": tour["exe"]}, self.game)
             how = "written for the next start"
