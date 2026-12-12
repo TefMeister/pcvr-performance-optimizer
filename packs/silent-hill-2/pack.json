@@ -227,8 +227,8 @@
   "DLSS stays on and never goes below Balanced (2026-12-03)",
   "View distance is never lowered (no pop-in)",
   "The fog is left alone",
-  "r.ScreenPercentage is never changed live (SH2-019)",
+  "The picture-size setting is never changed while the game runs (it crashed the game)",
   "No screen effects in VR",
-  "Music muted"
+  "The music stays muted (Tefa's rule for every game)"
  ]
 }

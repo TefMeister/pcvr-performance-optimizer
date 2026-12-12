@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.13";
+    public const string Version = "0.1.14";
     public static string TestDir;
 
     [STAThread]
@@ -37,6 +37,8 @@ static class Program {
 }
 
 class OptimizerUi : Form {
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, string l);
     static readonly Color Back = Color.FromArgb(14, 15, 21), Text1 = Color.FromArgb(232, 236, 246),
                           Text2 = Color.FromArgb(150, 160, 190), Accent = Color.FromArgb(56, 196, 232);
     static readonly string[] Active = { "starting", "visiting", "cost", "tuning", "final", "applying" };
@@ -63,7 +65,8 @@ class OptimizerUi : Form {
     readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
     readonly List<string> names = new List<string>();
     string lastAction = "", busy = null;
-    int learnTicks = -1;          // while a learn run goes: the game list is read again every 20 s, so its draft shows
+    int learnTicks = -1;
+    bool noGame = false;          // while a learn run goes: the game list is read again every 20 s, so its draft shows
 
     public OptimizerUi() {
         Text = "The Optimizer " + Program.Version;
@@ -108,12 +111,16 @@ class OptimizerUi : Form {
         learnName.Bounds = new Rectangle(712, 98, 188, 26); learnName.BackColor = Color.FromArgb(24, 26, 34);
         learnName.ForeColor = Text1; learnName.BorderStyle = BorderStyle.FixedSingle;
         Button(learn, "Learn", 912, Color.FromArgb(70, 60, 120)); learn.Top = 96;
+        // 0.1.14 (F-390): a grey hint inside the box (EM_SETCUEBANNER) and tips on both
+        HandleCreated += (s, e) => SendMessage(learnName.Handle, 0x1501, (IntPtr)1, "a game with no pack: its name");
+        tip.SetToolTip(learnName, "A game The Optimizer has no pack for: type its name, then press Learn");
+        tip.SetToolTip(learn, "Make a pack for a game that has none: an AI reads its notes and folders (uses your AI account)");
 
         where.Font = new Font("Segoe UI Semibold", 12.5f); where.ForeColor = Accent; where.AutoSize = true;
         // 0.1.11 (OPT-010): the picked game's rules, the floors the tour never goes under, on one line (all of them in
         // the tip); wide rather than tall.
         rules.ForeColor = Color.FromArgb(214, 190, 120); rules.AutoSize = false; rules.Bounds = new Rectangle(20, 166, 1080, 22);
-        rules.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+        rules.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top; rules.AutoEllipsis = true;
         where.Location = new Point(20, 192);
         last.ForeColor = Text2; last.AutoSize = true; last.Location = new Point(20, 222);
         result.Multiline = true; result.ReadOnly = true; result.ScrollBars = ScrollBars.Vertical;
@@ -121,7 +128,8 @@ class OptimizerUi : Form {
         result.Font = new Font("Consolas", 9.5f);
         result.Bounds = new Rectangle(20, 252, 1080, 186);
         result.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top | AnchorStyles.Bottom;
-        status.ForeColor = Text2; status.AutoSize = true; status.Location = new Point(20, 446);
+        // 0.1.14 (F-391, stranger test): the line ends in "..." where the window does, the whole of it in its tip
+        status.ForeColor = Text2; status.AutoSize = false; status.AutoEllipsis = true; status.Bounds = new Rectangle(20, 446, 1080, 22);
         status.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
         Controls.AddRange(new Control[] { title, games, agents, target, headsetPick, found, learnName, learn, start, stop, undo, headset, rules, where, last, result, status });
 
@@ -236,9 +244,12 @@ class OptimizerUi : Form {
         // 0.1.3 (Workshop stranger test 2026-12-12): with the Silent Hill 2 pack shipped but the game not installed, the
         // old line said "no game here has a pack yet": the game was missing, not the pack.
         else if (notHere.Count > 0)
-            // 0.1.4 (Workshop re-test 2026-12-12): the 0.1.3 line was cut off before it said where to look
-            SetStatus(string.Join(", ", notHere.ToArray()) + " has a pack, but the game or its VR mod is not on this PC (README: \"Where it looks\")");
+            // 0.1.14 (F-391): plural with several packs; the reason also beside Start (the line above the result)
+            SetStatus(string.Join(", ", notHere.ToArray()) + (notHere.Count > 1 ? " have packs, but their games or VR mods are"
+                      : " has a pack, but the game or its VR mod is") + " not on this PC (README: \"Where it looks\")");
         else SetStatus("no game here has a pack yet: a game pack says how to launch, quit and tune a game");
+        games.Enabled = names.Count > 0;      // an empty list is greyed, not drawn as if something were picked
+        noGame = names.Count == 0;
         RefreshNow();
     }
 
@@ -289,6 +300,7 @@ class OptimizerUi : Form {
             lastLine = Json.Str(Get(p, "last"));
             if (active && !agentAlive) lastLine = "No AI is running this now (it was cut off): Stop closes the game by its own quit and puts everything back.";
         } else if (game != null) line = "ready: press Start and walk away; the AI does the rest";
+        else if (noGame) line = "No game to tune on this PC yet: the line at the bottom says why (or Learn a new game's pack)";
         if (where.Text != line) where.Text = line;
         if (last.Text != lastLine) last.Text = lastLine.Length > 160 ? lastLine.Substring(0, 160) + " ..." : lastLine;
         string res = game == null ? "" : ReadResult(game);
@@ -359,8 +371,17 @@ class OptimizerUi : Form {
 
     void StartLearn() {
         string name = learnName.Text.Trim();
-        if (name.Length < 3) { SetStatus("type the new game's name first (as it is called on Steam or its folder)"); return; }
+        // 0.1.14 (F-390): the hint is a box of its own, so the line at the bottom keeps what it said
+        if (name.Length < 3) {
+            MessageBox.Show(this, "Type the new game's name in the box first (as it is called on Steam, or its folder's name).",
+                            "Learn a new game", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
         if (agents.SelectedIndex != 0) { SetStatus("other AI agents are untested: see AGENTS.md"); return; }
+        if (Program.TestDir == null && MessageBox.Show(this, "Learn makes a game pack for " + name + ", a game with no pack yet: "
+                + "an AI reads the game's notes and folders (nothing is launched or changed) and drafts the pack, marking "
+                + "every guess for you to check.\n\nIt runs on your own AI account (a few minutes of it). Go on?",
+                "Learn a new game", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         Py.Start("runner\\run.py --learn " + Py.Quote(name));
         learnTicks = 0;
         SetStatus("learning " + name + ": the AI reads its notes and folders and drafts a pack (it shows in the Game list as a draft)");
@@ -387,8 +408,7 @@ class OptimizerUi : Form {
 
     void SetStatus(string s) {
         lastAction = s;
-        string shown = s.Length > 170 ? s.Substring(0, 170) + " ..." : s;
-        if (status.Text != shown) status.Text = shown;
+        if (status.Text != s) { status.Text = s; tip.SetToolTip(status, s); }
         WriteTestState(where.Text);
     }
 

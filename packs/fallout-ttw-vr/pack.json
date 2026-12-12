@@ -198,7 +198,7 @@
   "Only the profile 'TTW VR - MCP' is touched, never the play profile 'TTW VR'",
   "After any change to the mod list, INSTALL.md is gone over again (the project's rule)",
   "No screen effects in VR",
-  "Music muted"
+  "The music stays muted (Tefa's rule for every game)"
  ],
  "unchecked": [
   "the frame meter cannot measure this game yet: Fallout: New Vegas is 32-bit, the meter 64-bit only (preflight refuses)",

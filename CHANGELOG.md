@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.14 (being built), 2026-12-12: from a stranger's look at 0.1.12 (the Workshop PC; FAULTS F-390, F-391, F-392)
+
+- Learn: a grey hint in its box ("a game with no pack: its name"), tips on the box and the button, the empty-name hint
+  in a box of its own (the bottom line keeps what it said), and before a learn run a question that says it makes a
+  pack for a game with none and runs on your own AI account.
+- No game found: the line above the result says so plainly, the empty Game list is greyed, the bottom line is plural
+  with several packs, and long lines end in "..." where the window does, with the whole text in a tip (the rules line
+  too).
+- The rules read in plain words (no SH2-019, r.ScreenPercentage, DK_ switch names).
+- AGENTS.md: the dry run is in the source, not the zip; a run's options (--target, --headset-profile, --headset);
+  Learn's --agent and --project. The desktop icon no longer says "at 72 frames a second". README's "Use" step 3 reads
+  as a sentence again.
+
 ## 0.1.13 (being built), 2026-12-12: headset profiles (OPT-037)
 
 - Tefa: "can the app also detect the connected headset and also there be a choice of a button/dropdown list to select

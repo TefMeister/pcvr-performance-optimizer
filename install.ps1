@@ -91,7 +91,7 @@ $lnk = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")
 $lnk.TargetPath = Join-Path $to "TheOptimizer.exe"
 $lnk.WorkingDirectory = $to
 $lnk.IconLocation = (Join-Path $to "optimizer.ico") + ",0"
-$lnk.Description = "Finds the best-looking settings a PC VR game can hold at 72 frames a second"
+$lnk.Description = "Finds the best-looking settings a PC VR game can hold at your headset's frame rate"
 $lnk.Save()
 Write-Output "Installed to $to, icon on the desktop."
 Finish 0

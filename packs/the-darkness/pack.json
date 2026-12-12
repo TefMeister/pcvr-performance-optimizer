@@ -188,13 +188,13 @@
  },
  "settle": 5,
  "rules": [
-  "The drawing method stays rtv (the same picture as rov, 37-68% faster, 2026-11-11)",
-  "The per-eye brightness log stays off (DK_XR_EYE_LIGHT=0: it cost 8 frames a second)",
-  "One pass a frame: the console's anti-aliasing stays off (DK_VR_NO_AA=1)",
-  "Both eyes from one game step (DK_EYES_ONE_STEP=1): no eye lag",
-  "No screen effects in VR (motion blur and the rest stay off: DK_VR_SCREEN_FX_OFF=1)",
+  "The fast drawing method stays (the same picture, 37-68% faster)",
+  "The per-eye brightness log stays off (it cost 8 frames a second)",
+  "The console's anti-aliasing stays off (one drawing pass a frame)",
+  "Both eyes show the same game moment (no eye lag)",
+  "No screen effects in VR (motion blur and the rest stay off)",
   "Hand smoothing for guns only, never melee",
-  "Music muted"
+  "The music stays muted (Tefa's rule for every game)"
  ],
  "unchecked": [
   "crash_signs: the lines are guesses (no crash line of this port has been written down); a stop with no sign is retried, so a missed crash costs time, not the run",

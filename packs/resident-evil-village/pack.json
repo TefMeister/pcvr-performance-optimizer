@@ -14,9 +14,15 @@
   "find": [],
   "args": [],
   "args_headset": [],
-  "env": {"SteamAppId": "1196590"},
-  "env_sim": {"XR_RUNTIME_JSON": "%LOCALAPPDATA%\\Programs\\OpenXR-Simulator\\openxr_simulator.json"},
-  "env_headset": {"XR_RUNTIME_JSON": null},
+  "env": {
+   "SteamAppId": "1196590"
+  },
+  "env_sim": {
+   "XR_RUNTIME_JSON": "%LOCALAPPDATA%\\Programs\\OpenXR-Simulator\\openxr_simulator.json"
+  },
+  "env_headset": {
+   "XR_RUNTIME_JSON": null
+  },
   "vrbench": true,
   "say": "the game's own program, started with Steam's id; on the pretend headset the simulator is named as the OpenXR runtime for this start only. Steam must be running."
  },
@@ -25,22 +31,96 @@
   "openxr_loader.dll"
  ],
  "to_play": [
-  {"do": "wait", "for": "title", "seconds": 90, "say": "REFramework sets up, then the title: wait 30 s at a time; the title is up about 30 s after REFramework's 'textures have been setup' (reframework_get_game_info answers once the game is up)"},
-  {"do": "vr_press", "button": "a", "seconds": 0.2, "hand": "right", "say": "title -> main menu (CONTINUE is lit)"},
-  {"do": "wait", "seconds": 5},
-  {"do": "vr_press", "button": "up", "seconds": 0.05, "hand": "left", "say": "one push up: LOAD GAME (one push only: NEW GAME sits two above CONTINUE, and a new game's autosave writes over the Auto Save slot)"},
-  {"do": "wait", "seconds": 2},
-  {"do": "vr_press", "button": "a", "seconds": 0.2, "hand": "right", "say": "the Load Game list, Auto Save lit"},
-  {"do": "wait", "seconds": 4},
-  {"do": "vr_press", "button": "down", "seconds": 0.05, "hand": "left", "say": "one push down: the first slot under Auto Save (where the toolbox put the named save)"},
-  {"do": "wait", "seconds": 2},
-  {"do": "vr_press", "button": "a", "seconds": 0.2, "hand": "right", "say": "'Load selected saved data?' with Yes lit"},
-  {"do": "wait", "seconds": 3},
-  {"do": "vr_press", "button": "a", "seconds": 0.2, "hand": "right", "say": "Yes: it loads (about 40 s)"},
-  {"do": "wait", "for": "loaded", "seconds": 40},
-  {"do": "vr_press", "button": "a", "seconds": 0.2, "hand": "right", "say": "past the chapter card"},
-  {"do": "wait", "seconds": 8},
-  {"do": "connector_call", "tool": "reframework_get_player", "args": {}, "say": "in play when the player answers with a position"}
+  {
+   "do": "wait",
+   "for": "title",
+   "seconds": 90,
+   "say": "REFramework sets up, then the title: wait 30 s at a time; the title is up about 30 s after REFramework's 'textures have been setup' (reframework_get_game_info answers once the game is up)"
+  },
+  {
+   "do": "vr_press",
+   "button": "a",
+   "seconds": 0.2,
+   "hand": "right",
+   "say": "title -> main menu (CONTINUE is lit)"
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "vr_press",
+   "button": "up",
+   "seconds": 0.05,
+   "hand": "left",
+   "say": "one push up: LOAD GAME (one push only: NEW GAME sits two above CONTINUE, and a new game's autosave writes over the Auto Save slot)"
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "vr_press",
+   "button": "a",
+   "seconds": 0.2,
+   "hand": "right",
+   "say": "the Load Game list, Auto Save lit"
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "vr_press",
+   "button": "down",
+   "seconds": 0.05,
+   "hand": "left",
+   "say": "one push down: the first slot under Auto Save (where the toolbox put the named save)"
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "vr_press",
+   "button": "a",
+   "seconds": 0.2,
+   "hand": "right",
+   "say": "'Load selected saved data?' with Yes lit"
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "vr_press",
+   "button": "a",
+   "seconds": 0.2,
+   "hand": "right",
+   "say": "Yes: it loads (about 40 s)"
+  },
+  {
+   "do": "wait",
+   "for": "loaded",
+   "seconds": 40
+  },
+  {
+   "do": "vr_press",
+   "button": "a",
+   "seconds": 0.2,
+   "hand": "right",
+   "say": "past the chapter card"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "connector_call",
+   "tool": "reframework_get_player",
+   "args": {},
+   "say": "in play when the player answers with a position"
+  }
  ],
  "quit": {
   "window_close": "",
@@ -55,8 +135,20 @@
     "kind": "ini",
     "file": "{exe_dir}\\re2_fw_config.txt",
     "key": "VR_OpenXRResolutionScale",
-    "steps": ["0.800000", "0.900000", "1.000000", "1.100000", "1.200000"],
-    "map": {"0.800000": "80%", "0.900000": "90%", "1.000000": "100%", "1.100000": "110%", "1.200000": "120%"},
+    "steps": [
+     "0.800000",
+     "0.900000",
+     "1.000000",
+     "1.100000",
+     "1.200000"
+    ],
+    "map": {
+     "0.800000": "80%",
+     "0.900000": "90%",
+     "1.000000": "100%",
+     "1.100000": "110%",
+     "1.200000": "120%"
+    },
     "default": 2,
     "floor": 0,
     "shows": 3,
@@ -79,24 +171,35 @@
   "kind": "none",
   "mcp_name": "reframework",
   "mcp_command": "dotnet",
-  "mcp_args": ["%LOCALAPPDATA%\\Programs\\re-engine-mcp\\mcp-server\\bin\\Release\\net10.0\\McpServer.dll"],
+  "mcp_args": [
+   "%LOCALAPPDATA%\\Programs\\re-engine-mcp\\mcp-server\\bin\\Release\\net10.0\\McpServer.dll"
+  ],
   "get": "the RE Engine MCP server and its REFramework plugin",
   "say": "REFramework's MCP: the AI may only look (is the game up, where is the player).",
-  "allow_tools": ["reframework_get_game_info", "reframework_get_player", "reframework_summary"]
+  "allow_tools": [
+   "reframework_get_game_info",
+   "reframework_get_player",
+   "reframework_summary"
+  ]
  },
  "crash_signs": {
   "log": "{exe_dir}\\re2_framework_log.txt",
-  "lines": ["[critical]"],
+  "lines": [
+   "[critical]"
+  ],
   "reporter": ""
  },
- "picture": {"w": 2112, "h": 2304},
+ "picture": {
+  "w": 2112,
+  "h": 2304
+ },
  "settle": 5,
  "rules": [
   "REFramework's DLSS stays off",
   "No screen effects in VR: REFramework's lens distortion, lens flares and motion blur switches stay as they are",
   "Both eyes drawn every frame: Alternate Frame Rendering stays off (it puts the eyes a frame apart)",
   "Hand smoothing for guns only, never melee",
-  "Music muted"
+  "The music stays muted (Tefa's rule for every game)"
  ],
  "unchecked": [
   "to_play: the presses come from the project's robot_boot_slot.sh (2026-12-05 to 12-11, puppet.py's taps); not yet walked through The Optimizer's vr_press",

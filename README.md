@@ -1,6 +1,6 @@
 # The Optimizer
 
-> 🔧 **0.1.13, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.14, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
@@ -95,12 +95,11 @@ this repository (the source; the files below are not in the download zip):
    and walk away. The middle line says where the run
    is (which spot, what it is doing). The run takes a while: every spot is visited, looked around at and measured, and
    every change is tested.
-3. When it is done, the result is in the window (every tour also leaves a **tour card** in
-   `%LOCALAPPDATA%\TheOptimizer\<game>\tours`: the tour, the result and a table of what each change cost; with
-   [Lanes](https://github.com/TefMeister/lanes-plugin) its Gold Digger shelves it, so costs are learned across games).
-   The result (and in `result.txt` in the game's folder under
-   `%LOCALAPPDATA%\TheOptimizer`). **Undo** puts every file it changed back as it was. **Stop** at any time closes the
-   game by its own quit and puts your saves back.
+3. When it is done, the result is in the window, and in `result.txt` in the game's folder under
+   `%LOCALAPPDATA%\TheOptimizer`. Every tour also leaves a **tour card** there (`tours`: the tour, the result and a
+   table of what each change cost; with [Lanes](https://github.com/TefMeister/lanes-plugin) its Gold Digger shelves it,
+   so costs are learned across games). **Undo** puts every file it changed back as it was. **Stop** at any time closes
+   the game by its own quit and puts your saves back.
 
 Tick **I'll wear the headset (the whole run)** to run with the real headset instead of the pretend one.
 

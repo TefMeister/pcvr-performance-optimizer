@@ -55,6 +55,8 @@ are measured, never changed. You do not have to remember these: the tools keep t
 `tests/dry_run.py` runs the whole job against a pretend game (a small Python program that answers like a game and
 writes made-up frame recordings; it is in the source repository, not the download zip). Nothing real is launched or changed; everything lives in a temp folder.
 
+- The dry run lives in the source repository (github.com/TefMeister/the-optimizer), not in the download zip: clone or
+  download the source to practise.
 - `python tests/dry_run.py --prepare` sets the pretend world up and prints exactly what to give any agent: one MCP
   server line (JSON, the common `mcpServers` shape), its environment, and the prompt (`job/job.md` plus one line).
   Run your agent with that, then `python tests/dry_run.py --check "<the folder it printed>"`.
@@ -63,9 +65,17 @@ writes made-up frame recordings; it is in the source repository, not the downloa
 It passes when: the result is written, the pretend game was closed by its own quit, every save is back as it was,
 and the work went through the toolbox.
 
+## A run's options
+
+`python runner/run.py <game> [--agent <name>] [--target 72|80|90|100|120|144] [--headset-profile quest3|quest2]
+[--headset]`: the target is the frame rate to hold (the person picks it; the toolbox knows it, you never change it);
+the headset profile is the headset the run is tuned for (its picture size and rates; on the pretend headset the
+simulator is set to it for the run); `--headset` means the person wears the real headset. The window passes all three.
+
 ## Learning a new game
 
-`python runner/run.py --learn "<game>" [--notes <folder>] [--connector <name>]` gives you a different, read-only
+`python runner/run.py --learn "<game>" [--agent <name>] [--notes <folder>] [--project <Lanes project>]
+[--connector <name>]` gives you a different, read-only
 toolbox (`learn_*` tools) and `job/learn.md`: read the game's notes and folders, then write ONE draft pack with
 `learn_draft`, saying for every field where it came from. Every guess is marked for a person to check.
 
