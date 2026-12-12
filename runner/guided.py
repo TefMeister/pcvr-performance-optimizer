@@ -265,7 +265,9 @@ def start_hands(box):
     if not (box.pack.get("launch") or {}).get("vrbench") or os.environ.get("OPTIMIZER_FAKE_VRBENCH"):
         return False
     import subprocess
-    kw = {"creationflags": 0x00000008 | 0x00000200} if os.name == "nt" else {"start_new_session": True}
+    # F-422: CREATE_NO_WINDOW (hidden console), never DETACHED_PROCESS: a console-less keeper made every tasklist check
+    # it ran open a console window of its own (Tefa: "blck window keeppoppng up")
+    kw = {"creationflags": 0x08000000 | 0x00000200} if os.name == "nt" else {"start_new_session": True}
     subprocess.Popen([sys.executable, os.path.join(os.path.dirname(HERE), "toolbox", "hands.py"), box.pack["name"]],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
     return True

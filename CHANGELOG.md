@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.24, 2026-12-12: no more black window popping up
+
+- During a guided run with the pretend hands, a black window popped up every second (Tefa: "blck window keeppoppng
+  up", F-422): the hands keeper was started with no console, so each of its "is the game still running?" checks opened
+  one. It now starts hidden, and the check never opens a window. Test: `tests/hands_test.py`.
+
 ## 0.1.23, 2026-12-12: Frozen / crashed, Find game..., hands held forward (Tefa's first own guided run)
 
 - **Frozen / crashed** (OPT-073, Tefa: "a button that says frozen/crashed, so it knows that the data is void and has to

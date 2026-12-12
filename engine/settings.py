@@ -217,7 +217,8 @@ def game_running(exe):
     import subprocess
     try:
         out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {name}", "/NH", "/FO", "CSV"],
-                             capture_output=True, text=True, timeout=15).stdout
+                             capture_output=True, text=True, timeout=15,
+                             creationflags=0x08000000 if os.name == "nt" else 0).stdout   # F-422: never a window
     except (OSError, subprocess.SubprocessError):
         return False
     return f'"{name.lower()}"' in out.lower()

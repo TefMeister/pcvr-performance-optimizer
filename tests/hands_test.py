@@ -101,6 +101,45 @@ def main():
         check(not os.path.exists(os.path.join(env["OPTIMIZER_DIR"], "pretend", "hands.json")), "its marker is gone")
         if p.poll() is None:
             p.kill()
+
+        # F-422 (Tefa 2026-12-12, 0.1.23: "blck window keeppoppng up"): the keeper was started with no console at all,
+        # so each once-a-second tasklist check opened a console window of its own. Started hidden instead, and the
+        # check itself never shows a window.
+        import subprocess as sp
+        seen = {}
+        real_popen, real_run = sp.Popen, sp.run
+
+        class FakePopen:
+            def __init__(self, cmd, **kw):
+                seen["popen"] = kw.get("creationflags", 0)
+        sp.Popen = FakePopen
+        try:
+            from runner import guided as GU
+
+            class Box:
+                pack = {"name": "resident-evil-village", "launch": {"vrbench": True}}
+            os.environ.pop("OPTIMIZER_FAKE_VRBENCH", None)
+            GU.start_hands(Box())
+        finally:
+            sp.Popen = real_popen
+        if os.name == "nt":
+            f = seen.get("popen", 0)
+            check(f & 0x08000000 and not f & 0x00000008,
+                  f"the hands keeper starts hidden (CREATE_NO_WINDOW), not console-less (flags {f:#x})")
+
+        def fake_run(cmd, **kw):
+            seen["run"] = kw.get("creationflags", 0)
+            return real_run(["cmd", "/c", "echo"], capture_output=True, text=True)
+        sp.run = fake_run
+        try:
+            from engine import settings as C
+            for k in ("OPTIMIZER_FAKE_RUNNING", "OPTIMIZER_RUNNING_FILE"):
+                os.environ.pop(k, None)
+            C.game_running("re8.exe")
+        finally:
+            sp.run = real_run
+        if os.name == "nt":
+            check(seen.get("run", 0) & 0x08000000, "the is-the-game-running check never opens a window")
     finally:
         shutil.rmtree(t, ignore_errors=True)
     print("hands_test: " + ("all passed" if not fails else f"{fails} FAILED"))
