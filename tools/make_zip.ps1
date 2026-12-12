@@ -1,8 +1,8 @@
 # make_zip.ps1 -- makes the release zip from dist\ (run build.bat first).
 # Drops Python's cache folders (running the tests from dist\ leaves them, and they hold the full path of the PC they
 # were made on), then refuses to zip if any file still holds a home-folder path or a login.
-#   powershell -ExecutionPolicy Bypass -File tools\make_zip.ps1 <version> [<out folder>]
-param([Parameter(Mandatory = $true)][string]$Version, [string]$OutDir)
+#   powershell -ExecutionPolicy Bypass -File tools\make_zip.ps1 <version> [<out folder>] [-Variant AI|Standalone] (Standalone: standalone.txt beside the app, no AI parts shown)
+param([Parameter(Mandatory = $true)][string]$Version, [string]$OutDir, [ValidateSet("AI", "Standalone")][string]$Variant = "AI")  # 0.1.18: two downloads
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root "dist"
