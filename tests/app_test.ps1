@@ -102,14 +102,16 @@ Check ($s.no_ai_choice -eq "No AI (you at the controls)") "the AI-assisted windo
 # guided mode (OPT-070): a guided run going, its step in guide.json: the step line, its buttons, the window on top;
 # a button press is written as the answer; no step: not on top
 $t3 = Join-Path $t "guided"; New-Item -ItemType Directory -Force "$t3\optimizer\pretend\agent" | Out-Null
-'{"id": "t1", "line": "Start the game and go to the church.", "why": "about 3 game starts for this game", "buttons": ["DONE", "Skip this place"], "since": 0}' |
+'{"id": "t1", "line": "Start the game and go to Village - Church, at the typewriter. Press DONE when you are standing there.", "why": "about 3 game starts for this game", "buttons": ["DONE", "Skip this place"], "since": 0}' |
     Set-Content -Encoding UTF8 "$t3\optimizer\pretend\guide.json"
 ('{"pid": ' + $PID + ', "agent": "guided", "kind": "guided"}') | Set-Content -Encoding UTF8 "$t3\optimizer\pretend\agent\run.json"
 $p3 = Start-Process -FilePath $exe -ArgumentList @("--test-dir", "`"$t3`"") -PassThru
 for ($i = 0; $i -lt 60 -and -not (Test-Path "$t3\window-state.json"); $i++) { Start-Sleep -Milliseconds 250 }
 Start-Sleep -Milliseconds 1500
 $s3 = Get-Content "$t3\window-state.json" -Raw | ConvertFrom-Json
-Check ($s3.guide_line -eq "Start the game and go to the church.") "guided: the step line is shown big"
+Check ($s3.guide_line -eq "Start the game and go to Village - Church, at the typewriter. Press DONE when you are standing there.") "guided: the step line is shown big"
+Check ($s3.guide_line_right -le $s3.guide_button_left -and $s3.guide_line_bottom -le $s3.why_top) "guided: a long step line wraps beside the buttons, never under them or over its why line"
+Check ($s3.guide_line_top -ge $s3.rules_bottom -and $s3.why_bottom -le $s3.result_top) "guided: the step line starts below the rules line, the why line ends above the result box"
 Check ((($s3.guide_buttons) -join ",") -eq "DONE,Skip this place") "guided: the step's buttons are shown with its words"
 Check ($s3.topmost) "guided: the window stays on top while a guided run is going"
 [Post]::PostMessage([IntPtr][long]$s3.guide_hwnds[0], 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null

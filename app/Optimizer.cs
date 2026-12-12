@@ -169,8 +169,8 @@ class OptimizerUi : Form {
             var me = g;
             g.Click += (s, e) => GuidePress(me.Text);
         }
-        guide1.Bounds = new Rectangle(770, 186, 150, 36); guide1.BackColor = Color.FromArgb(40, 120, 90); guide1.Tag = guide1.BackColor;
-        guide2.Bounds = new Rectangle(930, 186, 170, 36); guide2.BackColor = Color.FromArgb(70, 74, 96); guide2.Tag = guide2.BackColor;
+        guide1.Bounds = new Rectangle(770, 196, 150, 36); guide1.BackColor = Color.FromArgb(40, 120, 90); guide1.Tag = guide1.BackColor;
+        guide2.Bounds = new Rectangle(930, 196, 170, 36); guide2.BackColor = Color.FromArgb(70, 74, 96); guide2.Tag = guide2.BackColor;
         Controls.Add(guide1); Controls.Add(guide2);
         tip.SetToolTip(share, "Help improve PCVR Performance Optimizer: send this tour's result to the developer (you see it all first)");
         games.SelectedIndexChanged += (s, e) => { ShowLastTarget(); RefreshNow(); };
@@ -336,6 +336,24 @@ class OptimizerUi : Form {
         } catch (IOException) { }
     }
 
+    // the step line wraps in the space left of the buttons (two lines at most), its why line under it, the result box
+    // below both; back to the normal one-line layout when no step shows
+    void GuideLayout(bool guided) {
+        int bottom = result.Bottom;
+        if (guided) {
+            where.AutoSize = false;
+            where.Bounds = new Rectangle(20, rules.Bottom + 4, guide1.Left - 32, 62);
+            last.Location = new Point(20, where.Bottom + 2);
+            result.Top = where.Bottom + 28;
+        } else {
+            where.AutoSize = true;
+            where.Location = new Point(20, 192);
+            last.Location = new Point(20, 222);
+            result.Top = 252;
+        }
+        result.Height = Math.Max(60, bottom - result.Top);
+    }
+
     // a guided step showing: its line big, its why under it, its buttons; the window on top (TopMost only: it never
     // takes the game's keyboard). Returns true when a step is shown.
     bool ShowGuide(string game, bool agentAlive) {
@@ -344,13 +362,13 @@ class OptimizerUi : Form {
         if (g == null) {
             guideId = null;
             guide1.Visible = guide2.Visible = false;
-            if (where.Font != WhereFont) where.Font = WhereFont;
+            if (where.Font != WhereFont) { where.Font = WhereFont; GuideLayout(false); }
             if (TopMost) TopMost = false;
             return false;
         }
         guideId = Json.Str(Get(g, "id"));
         foreach (var b in Json.Arr(Get(g, "buttons")) ?? new List<object>()) guideButtons.Add(Json.Str(b));
-        if (where.Font != GuideFont) where.Font = GuideFont;
+        if (where.Font != GuideFont) { where.Font = GuideFont; GuideLayout(true); }
         string line = Json.Str(Get(g, "line")), why = Json.Str(Get(g, "why"));
         if (where.Text != line) where.Text = line;
         if (last.Text != why) last.Text = why;
@@ -571,6 +589,10 @@ class OptimizerUi : Form {
         for (int i = 0; i < guideButtons.Count; i++) sb.Append(i > 0 ? "," : "").Append(Json.Write(guideButtons[i]));
         sb.Append("],\"guide_hwnds\":[").Append(guide1.Handle.ToInt64()).Append(",").Append(guide2.Handle.ToInt64()).Append("]");
         sb.Append(",\"topmost\":").Append(TopMost ? "true" : "false");
+        sb.Append(",\"guide_line_right\":").Append(where.Right).Append(",\"guide_line_bottom\":").Append(where.Bottom);
+        sb.Append(",\"guide_button_left\":").Append(guide1.Left).Append(",\"why_top\":").Append(last.Top);
+        sb.Append(",\"guide_line_top\":").Append(where.Top).Append(",\"rules_bottom\":").Append(rules.Bottom);
+        sb.Append(",\"why_bottom\":").Append(last.Bottom).Append(",\"result_top\":").Append(result.Top);
         sb.Append(",\"main_hwnd\":").Append(Handle.ToInt64()).Append("}");
         try {
             string path = Path.Combine(Program.TestDir, "window-state.json"), tmp = path + ".tmp";
