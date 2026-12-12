@@ -327,5 +327,20 @@
   "picture: 2112 x 2304 per eye is Virtual Desktop's recommended size on this PC (2026-12-11), not measured for this game",
   "to_play: the presses and waits are the project's robot_boot_slot.sh (2026-12-05 to 12-11), not yet walked by this app"
  ],
- "log": "{exe_dir}\\re2_framework_log.txt"
+ "log": "{exe_dir}\\re2_framework_log.txt",
+ "hands": {
+  "why": "OPT-072: the pretend hands held forward in the EVP gun hold (toolbox/hands.py); the wrist per VR mod: Visceral lays the gun in at yaw 21, pitch 69 (Lanes' puppet.py, 2026-12-06); standard REFramework VR not yet seen in a picture",
+  "mods": [
+   {
+    "file": "reframework/plugins/visceral_re8.dll",
+    "right": [
+     0.08,
+     1.42,
+     -0.27,
+     21,
+     69
+    ]
+   }
+  ]
+ }
 }

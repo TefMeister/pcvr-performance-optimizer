@@ -259,10 +259,24 @@ def _opt(argv, name):
     return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
 
 
+def start_hands(box):
+    """OPT-072: the pretend hands held forward (toolbox/hands.py) while this game runs; only where the launch switches
+    VR Bench on (its hand file is what holds them), and never in tests' real VR Bench file."""
+    if not (box.pack.get("launch") or {}).get("vrbench") or os.environ.get("OPTIMIZER_FAKE_VRBENCH"):
+        return False
+    import subprocess
+    kw = {"creationflags": 0x00000008 | 0x00000200} if os.name == "nt" else {"start_new_session": True}
+    subprocess.Popen([sys.executable, os.path.join(os.path.dirname(HERE), "toolbox", "hands.py"), box.pack["name"]],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
+    return True
+
+
 def start_game(pack_name, profile=None):
     box = tools.Box(pack_name, profile=profile)
     res, err = tools.call(box, "launch_game", {"headset": False})
     print(("could not start the game: " if err else "") + res.get("say", ""))
+    if not err and res.get("launched") and start_hands(box):
+        print("the pretend hands are held forward while the game runs")
     return 1 if err or not res.get("launched") else 0
 
 
