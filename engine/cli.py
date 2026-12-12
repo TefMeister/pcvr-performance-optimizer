@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cli.py - The Optimizer's tuning engine by hand: finds the best-looking settings a VR game can run at without
+"""cli.py - PCVR Performance Optimizer's tuning engine by hand: finds the best-looking settings a VR game can run at without
 dropping under 72 frames a second. The window and the AI's toolbox call the same code; this is the plain way in.
 
 Tefa, 2026-11-21: "can we make a tool that lets people fire up any game in VR and the tool will find the most optimal
@@ -168,7 +168,7 @@ def _write_meter_settings(exes):
     path, _ = _meter_settings()
     os.makedirs(C.layer_dir(), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        f.write("# The Optimizer's frame meter: which games it measures and where it writes "
+        f.write("# PCVR Performance Optimizer's frame meter: which games it measures and where it writes "
                 "(python -m engine.cli meter on/off writes this file)\n")
         f.write(f"on = {1 if exes else 0}\nexe = {', '.join(exes)}\nout = {C.meter_dir()}\n")
 

@@ -1,6 +1,6 @@
 """shelve.py - every tour shelved for Gold Digger (OPT-009), so what each setting costs is learned across games.
 
-At a tour's end (done or stopped) The Optimizer writes a TOUR CARD: <OPTIMIZER_DIR>/<game>/tours/<stamp>/ holding
+At a tour's end (done or stopped) PCVR Performance Optimizer writes a TOUR CARD: <OPTIMIZER_DIR>/<game>/tours/<stamp>/ holding
   tour.json     the whole tour (every spot, measure, change and verdict)
   result.txt    what the person read
   costs.tsv     one line per change: game, engine kind, setting, from, to, the frame rate and slowest 1% and pacing

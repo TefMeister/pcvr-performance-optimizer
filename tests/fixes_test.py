@@ -1,4 +1,4 @@
-"""fixes_test.py - the three Tune-o-matiC faults found before its first real run, fixed in The Optimizer:
+"""fixes_test.py - the three Tune-o-matiC faults found before its first real run, fixed in PCVR Performance Optimizer:
 start values read from the truth (the running game, then the game's own settings file, never a file the game
 overwrites), live changes only for settings marked safe live, and undo that never pushes live while the game runs.
 A pretend connector, made-up files, a temp folder. Exit 0 = pass."""

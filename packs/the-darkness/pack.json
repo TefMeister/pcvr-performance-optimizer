@@ -198,10 +198,10 @@
  ],
  "unchecked": [
   "crash_signs: the lines are guesses (no crash line of this port has been written down); a stop with no sign is retried, so a missed crash costs time, not the run",
-  "quit: the Game Bridge's quit is new to The Optimizer; the window close is proven (dk_close.py, 2026-11-10)",
+  "quit: the Game Bridge's quit is new to PCVR Performance Optimizer; the window close is proven (dk_close.py, 2026-11-10)",
   "spots: the story states come from the load sets in b086's Content/Xdf (2026-12-12); NY3_Mansion is used daily, the other four were last loaded 2026-11-11 (b025)",
   "picture: 1280 x 720 per eye is the simulator's own setting for this port, not a headset's",
-  "to_play: the route of dk_place.py (30 runs, b025-b029), walked by The Optimizer once (2026-12-12: the presses reached the game, the jump was not seen: the save notice's A was missing); this route adds it"
+  "to_play: the route of dk_place.py (30 runs, b025-b029), walked by PCVR Performance Optimizer once (2026-12-12: the presses reached the game, the jump was not seen: the save notice's A was missing); this route adds it"
  ],
  "log": "{exe_dir}\\logs\\darknessrecomp_*.log"
 }

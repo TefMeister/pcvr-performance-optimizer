@@ -1,4 +1,4 @@
-"""decide.py - The Optimizer's judgement, with no files and no games in it (so the tests can drive it).
+"""decide.py - PCVR Performance Optimizer's judgement, with no files and no games in it (so the tests can drive it).
 
 A test HOLDS when at most HOLD_MISSED_PCT of its frames were late and its slowest 1% still ran at HOLD_LOW_SHARE of
 the target. Then:

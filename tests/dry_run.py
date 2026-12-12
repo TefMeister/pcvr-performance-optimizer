@@ -1,6 +1,6 @@
 """dry_run.py - the whole job, end to end, by a real AI agent against the pretend game: nothing real is launched or
 changed (a temp folder, a pretend registry for the meter, the pretend game's own connector). The way any AI agent can
-practise The Optimizer's job with no game and no headset (AGENTS.md).
+practise PCVR Performance Optimizer's job with no game and no headset (AGENTS.md).
 
     python tests/dry_run.py [--agent claude-code|codex]   set up, start that agent (runner/agents.json), check
     python tests/dry_run.py --prepare                     set up only, and print what ANY agent needs to do the job by
@@ -8,7 +8,7 @@ practise The Optimizer's job with no game and no headset (AGENTS.md).
     python tests/dry_run.py --check <folder>              check a prepared run once the agent has finished
 
 Passes when: result.txt is written, the pretend game was quit through its own quit (and is not running), every save
-is back as it was, and the agent's log shows no tool outside The Optimizer's toolbox and the game's connector.
+is back as it was, and the agent's log shows no tool outside PCVR Performance Optimizer's toolbox and the game's connector.
 It spends tokens on the account the agent is signed in with (one short tour of two spots). Exit 0 = pass."""
 import hashlib
 import json

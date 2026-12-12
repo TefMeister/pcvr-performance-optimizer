@@ -1,5 +1,5 @@
 @echo off
-rem Builds The Optimizer's window into dist\ with the C# compiler that ships with Windows (.NET Framework 4), and puts
+rem Builds PCVR Performance Optimizer's window into dist\ with the C# compiler that ships with Windows (.NET Framework 4), and puts
 rem the Python side beside it (engine, toolbox, runner, job, packs) so dist\ is the whole app. Then install.ps1 for the
 rem desktop icon. The frame meter has its own build (meter\build.bat, Visual Studio Build Tools).
 setlocal

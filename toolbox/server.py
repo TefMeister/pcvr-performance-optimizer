@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""server.py - The Optimizer's toolbox as an MCP server (stdio; JSON-RPC 2.0, one message per line, written by hand so
+"""server.py - PCVR Performance Optimizer's toolbox as an MCP server (stdio; JSON-RPC 2.0, one message per line, written by hand so
 nothing needs installing beyond Python).
 
     python toolbox/server.py --pack <game pack> [--target <72|80|90|100|120|144>]
@@ -55,11 +55,11 @@ def main(argv):
     if learn:
         from toolbox import learn as LN
         box, table, caller = LN.Learner(learn, _opt(argv, "--notes"), _opt(argv, "--project")), LN.TOOLS, LN.call
-        intro = "The Optimizer's read-only toolbox for drafting a new game's pack. Follow job/learn.md."
+        intro = "PCVR Performance Optimizer's read-only toolbox for drafting a new game's pack. Follow job/learn.md."
     else:
         box = tools.Box(_opt(argv, "--pack"), target=_opt(argv, "--target"), profile=_opt(argv, "--headset-profile"))
         table, caller = tools.TOOLS, tools.call
-        intro = "The Optimizer's toolbox for one game. Follow job/job.md: call next_step and do what it says, one tool at a time."
+        intro = "PCVR Performance Optimizer's toolbox for one game. Follow job/job.md: call next_step and do what it says, one tool at a time."
     for line in sys.stdin:
         line = line.strip()
         if not line:

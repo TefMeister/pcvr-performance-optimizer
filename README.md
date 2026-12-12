@@ -1,10 +1,13 @@
-# The Optimizer
+# PCVR Performance Optimizer
 
-> 🔧 **0.1.15, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+*Formerly "The Optimizer" (renamed 2026-12-12, 0.1.16: the old name was too broad). Its folders on your PC keep the
+old name, `TheOptimizer`, so earlier runs and their backups are still found.*
+
+> 🔧 **0.1.16, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
-The Optimizer: an app that finds the best-looking settings a PC VR game can hold at your headset's frame rate (72, 80,
+PCVR Performance Optimizer: an app that finds the best-looking settings a PC VR game can hold at your headset's frame rate (72, 80,
 90, 100, 120 or 144 frames a second, picked in the window). You pick the game; an AI agent launches it, visits its heaviest spots, measures and tunes, then leaves the best settings in place.
 Built and tested with Claude Code; other AI agents that can use MCP tools should work but are untested.
 
@@ -23,7 +26,7 @@ You open the window, pick a game and press **Start**. Then you can walk away. Be
    own quit, and puts every save back as it was;
 6. shows you the result: the spots ranked, the settings and what each costs in looks, and anything it could not fix.
 
-The AI may use **only** The Optimizer's own tools and the game's connector, nothing else on your PC. Every rule that
+The AI may use **only** PCVR Performance Optimizer's own tools and the game's connector, nothing else on your PC. Every rule that
 protects your PC is inside those tools: they refuse what is not allowed.
 
 ## What it needs
@@ -39,11 +42,11 @@ protects your PC is inside those tools: they refuse what is not allowed.
 - **A PC VR headset over OpenXR, but only if you want to wear it.** A tour normally runs on the pretend headset
   below, with nobody wearing anything; tick the headset box to use your real one for the whole run.
 - **Python 3.12 or newer, on PATH** (when installing it from python.org, tick "Add python.exe to PATH"; nothing else
-  to install for it: The Optimizer uses only what comes with Python).
+  to install for it: PCVR Performance Optimizer uses only what comes with Python).
 - **The pretend headset**, [OpenXR Simulator](https://github.com/elliotttate/OpenXR-Simulator), for runs with nobody in
   the headset (the normal case). Install it by its own README. (If you use
   [Lanes](https://github.com/TefMeister/lanes-plugin), our collection of flat-to-VR modding tools for Claude Code, it
-  installs this for you; Lanes is not needed for The Optimizer.)
+  installs this for you; Lanes is not needed for PCVR Performance Optimizer.)
 - **An AI agent that can use MCP tools.** Tested only with [Claude Code](https://claude.com/claude-code), which must be
   installed on this PC and signed in before you press Start. ⚠️ The AI's run uses **your own AI account**, and a full tour costs tokens like any long job. See **Which AI can run it** below.
 - **A game pack** for the game: one folder in `packs` (in the installed app, `%LOCALAPPDATA%\Programs\TheOptimizer\packs`)
@@ -77,10 +80,10 @@ When the list is empty, the line at the bottom of the window names the packs who
 
 ## Get it
 
-Download the zip from [Releases](https://github.com/TefMeister/the-optimizer/releases), unzip it, right-click
+Download the zip from [Releases](https://github.com/TefMeister/pcvr-performance-optimizer/releases), unzip it, right-click
 `install.ps1` and choose **Run with PowerShell** (the window waits for Enter at the end, so you can read what it did). It checks Python, copies the app to your programs folder, fetches the
 two menu helpers it uses (from [Lanes](https://github.com/TefMeister/lanes-plugin), unless Lanes is already on your PC)
-and puts a **The Optimizer** icon on the desktop. No administrator rights are needed. Or build it yourself from
+and puts a **PCVR Performance Optimizer** icon on the desktop. No administrator rights are needed. Or build it yourself from
 this repository (the source; the files below are not in the download zip):
 `build.bat` (only the C# compiler that ships with Windows), `meter\build.bat` (Visual Studio Build Tools), then
 `install.ps1`.
@@ -89,7 +92,7 @@ this repository (the source; the files below are not in the download zip):
 
 1. Make sure the game's VR mod and its live connector are installed and work (for Silent Hill 2: the VR mod's own
    launcher and [UEVR-MCP](https://github.com/elliotttate/uevr-mcp)), and that Steam is running.
-2. Open **The Optimizer**, pick the game, the AI, the **Headset** (the one found on your PC comes first: Quest 3,
+2. Open **PCVR Performance Optimizer**, pick the game, the AI, the **Headset** (the one found on your PC comes first: Quest 3,
    Quest 2, and the Pimax Dream Air from its public specs; the pretend headset is set to it for the run) and the **Target** (your headset's refresh rate: 72, 80, 90, 100, 120
    or 144 frames a second; the tour holds that rate, and the window remembers your pick per game), press **Start**,
    and walk away. The middle line says where the run
@@ -110,7 +113,7 @@ lines (the pack's `unchecked` list) before trusting a tour of it. From the comma
 
 ## Windows says "Unknown Publisher"
 
-The Optimizer's program is not signed (signing costs money every year), so Windows may show a blue "Windows protected
+PCVR Performance Optimizer's program is not signed (signing costs money every year), so Windows may show a blue "Windows protected
 your PC" box or "Unknown Publisher" the first time. Click **More info**, then **Run anyway**: it is the program from
 this page, and its source is all here to read.
 
@@ -120,7 +123,7 @@ this page, and its source is all here to read.
 2. Take the frame meter's OpenXR layer out: open a command window in the program folder
    (`%LOCALAPPDATA%\Programs\TheOptimizer`) and run `python -m engine.cli meter off` (it stops measuring every game
    and removes the layer's entry under `HKEY_CURRENT_USER\Software\Khronos\OpenXR\1\ApiLayers\Implicit`).
-3. Delete that program folder and the **The Optimizer** icon on the desktop.
+3. Delete that program folder and the **PCVR Performance Optimizer** icon on the desktop.
 4. Delete `%LOCALAPPDATA%\TheOptimizer`: what runs left (results, logs, the backups of the game's settings files),
    the frame meter's recordings and its installed copy.
 
@@ -147,7 +150,7 @@ please open an issue to say how it went.
   places, all short of 72 on their slowest frames at the drawing size 2 x 3; at 2 x 2 four of five got better (the
   otherworld 74 to 89 a second), and what is left is the processor. Notes: `docs/tours/the-darkness.md`.
 - **The Legend of Zelda: Breath of the Wild** ([BetterVR](https://github.com/Crementif/BotW-BetterVR), Cemu): the test
-  that started The Optimizer, done by hand the same day it was built, with the same method. The picture was measured at
+  that started PCVR Performance Optimizer, done by hand the same day it was built, with the same method. The picture was measured at
   several sizes on the pretend headset, and the advice was 1.5x instead of 2x: Tefa found it made a big difference in
   the headset. There is no Breath of the Wild game pack yet, so the app cannot run that game on its own.
 
@@ -180,7 +183,7 @@ If you should be credited here and are not, please open an issue.
 
 ## Contact
 
-Please open a [GitHub issue](https://github.com/TefMeister/the-optimizer/issues).
+Please open a [GitHub issue](https://github.com/TefMeister/pcvr-performance-optimizer/issues).
 
 ## Licence
 

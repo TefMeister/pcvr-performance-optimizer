@@ -1,4 +1,4 @@
-"""read.py - The Optimizer's readers: the numbers one test run is judged on, from whichever programs this PC has.
+"""read.py - PCVR Performance Optimizer's readers: the numbers one test run is judged on, from whichever programs this PC has.
 
   frame meter   (ours, any OpenXR game)  every VR frame: how long it took, how long the game waited, late or not
   nvidia-smi    (with NVIDIA's driver)   how busy the graphics card was, its temperature and clock, once a second

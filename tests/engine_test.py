@@ -1,4 +1,4 @@
-"""engine_test.py - The Optimizer's tuning engine (moved from Tune-o-matiC) with a pretend Unreal game, a pretend UEVR
+"""engine_test.py - PCVR Performance Optimizer's tuning engine (moved from Tune-o-matiC) with a pretend Unreal game, a pretend UEVR
 connector and made-up frame-meter recordings: the whole tune-once loop, the backups and undo, the meter switch.
 Nothing of a real game, no registry (a fake one), everything in a temp folder. Exit 0 = pass."""
 import contextlib
@@ -135,7 +135,7 @@ def main():
 
     # undo: the start-up script did not exist before, so it is removed
     code, out = run(tune, "undo", "pretend-game")
-    check(not os.path.exists(script) and "removed" in out, "undo removes the file The Optimizer made")
+    check(not os.path.exists(script) and "removed" in out, "undo removes the file PCVR Performance Optimizer made")
 
     # an .ini setting under a two-bracket header, and an 'ask' setting (BetterVR)
     cemu_dir = os.path.join(t, "BotW")
@@ -176,7 +176,7 @@ def main():
     reg = json.load(open(os.environ["OPTIMIZER_FAKEREG"]))
     settings = open(os.path.join(C.layer_dir(), "lanes_tune_meter.txt")).read()
     check(code == 0 and len(reg) == 1 and "exe = Pretend-Win64-Shipping.exe" in settings, "meter on: registered, one game")
-    check(f"out = {C.meter_dir()}" in settings, "the meter is told to write into The Optimizer's own folder")
+    check(f"out = {C.meter_dir()}" in settings, "the meter is told to write into PCVR Performance Optimizer's own folder")
     code, out = run(tune, "meter", "off", exe)
     check(json.load(open(os.environ["OPTIMIZER_FAKEREG"])) == {} and "on = 0" in
           open(os.path.join(C.layer_dir(), "lanes_tune_meter.txt")).read(), "meter off for the last game: unregistered")

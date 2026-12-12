@@ -1,8 +1,8 @@
-# The Optimizer: learn a new game (draft its pack)
+# PCVR Performance Optimizer: learn a new game (draft its pack)
 
-You are drafting a **game pack** for one PC VR game, with nobody at the PC: the file The Optimizer needs to tour that
+You are drafting a **game pack** for one PC VR game, with nobody at the PC: the file PCVR Performance Optimizer needs to tour that
 game later (how to launch it, how into play, how to quit it by its own means, where its settings live, which places
-to visit, which settings to tune and how far). You have **The Optimizer's learn toolbox** (the `learn_*` tools) and,
+to visit, which settings to tune and how far). You have **PCVR Performance Optimizer's learn toolbox** (the `learn_*` tools) and,
 only if this file's last line says so, the game's live connector with tools that only look. You cannot run programs,
 write files (except the draft, through `learn_draft`), use the web, or start the game, and you do not need to.
 

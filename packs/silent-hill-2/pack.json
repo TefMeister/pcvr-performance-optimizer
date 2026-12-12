@@ -202,7 +202,7 @@
   "plugin": "uevr_mcp.dll",
   "check_url": "http://127.0.0.1:8899/api/console/cvar?name=r.ScreenPercentage",
   "get": "https://github.com/elliotttate/uevr-mcp/releases",
-  "say": "elliotttate's UEVR-MCP: its plugin in the UEVR profile's plugins folder, its server for the AI. The AI may use only the tools in allow_tools (find the menu, call Continue, press Enter, see the pawn). Once measured at about 7 ms a frame (the 1.0.0 plugin), the throttled build installed since: The Optimizer does not measure its cost yet.",
+  "say": "elliotttate's UEVR-MCP: its plugin in the UEVR profile's plugins folder, its server for the AI. The AI may use only the tools in allow_tools (find the menu, call Continue, press Enter, see the pawn). Once measured at about 7 ms a frame (the 1.0.0 plugin), the throttled build installed since: PCVR Performance Optimizer does not measure its cost yet.",
   "allow_tools": [
    "uevr_search_objects",
    "uevr_invoke_method",

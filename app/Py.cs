@@ -1,4 +1,4 @@
-// Py.cs -- how the window talks to The Optimizer's Python side: it never drives the game itself. It finds Python, runs
+// Py.cs -- how the window talks to PCVR Performance Optimizer's Python side: it never drives the game itself. It finds Python, runs
 // `python -m engine.cli packs --json` for the game list, starts `runner\run.py` for a run (in the background, no console
 // window), and runs `runner\run.py --stop` / `--undo` for the Stop and Undo buttons.
 using System;

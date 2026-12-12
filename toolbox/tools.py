@@ -88,7 +88,7 @@ class Box:
                 problems.append("the VR files are not beside the launcher: " + ", ".join(miss))
         who = G.claimed_by(self.pack)
         if who:
-            problems.append(f"the game is held by {who}: The Optimizer waits until it is let go")
+            problems.append(f"the game is held by {who}: PCVR Performance Optimizer waits until it is let go")
         problems += self._meter_on()
         tgt = self.target or float(self.pack.get("target", C.DEFAULT_TARGET_FPS))
         notes.append(f"the target: {tgt:g} frames a second" + (" (picked for this run)" if self.target else ""))
@@ -104,7 +104,7 @@ class Box:
         else:
             notes.append("the pretend headset: start the OpenXR Simulator as the active runtime before launching")
         notes.append(f"the pretend headset's picture size ({self.pack['picture']['w']} x {self.pack['picture']['h']}) "
-                     "is not set by The Optimizer yet: it measures at the size the simulator is set to")
+                     "is not set by PCVR Performance Optimizer yet: it measures at the size the simulator is set to")
         notes.append("the collector: Lanes shelves the meter's files by itself when Lanes is installed")
         guesses = self.pack.get("unchecked") or []
         if self.pack.get("draft"):
@@ -256,7 +256,7 @@ class Box:
             if not ok:
                 raise Refused(said)
             return {"say": f"sent '{reach['value']}': when it has loaded, spot_arrived"}
-        raise Refused(f"a '{reach['kind']}' spot cannot be reached by The Optimizer yet")
+        raise Refused(f"a '{reach['kind']}' spot cannot be reached by PCVR Performance Optimizer yet")
 
     def spot_arrived(self, label=None):
         T.arrived(self.game, label)

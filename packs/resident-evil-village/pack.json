@@ -1,7 +1,7 @@
 {
  "name": "resident-evil-village",
  "label": "Resident Evil Village (in VR with REFramework)",
- "notes": "Resident Evil Village from Steam with REFramework's VR (praydog) and our Visceral mod (visceral-re8-vr, the from-zero rebuild 2). The menus take only the VR controllers' buttons once VR is on, so the way into play is VR Bench's pretend buttons (the same route the project's robot_boot_slot.sh walks: A on the title, the left stick up to Load Game, A, the slot, A, Yes, the chapter card). VR Bench must be on for the game BEFORE the start (a start without it sits at the title). The game's own quit is its main window's close message (gone in about 2 s, the process about 12 s later; with the real headset too, 2026-11-26/29). Spots are NAMED saves (Tefa 2026-12-10: never slot numbers): each is put where the Load Game list's first slot under Auto Save loads it (data001Slot.bin), every save copied away first and put back after, proven by hash. Its graphics options live in the system save (data00-1.bin), not in a file The Optimizer may edit, so only REFramework's VR picture size is tuned here.",
+ "notes": "Resident Evil Village from Steam with REFramework's VR (praydog) and our Visceral mod (visceral-re8-vr, the from-zero rebuild 2). The menus take only the VR controllers' buttons once VR is on, so the way into play is VR Bench's pretend buttons (the same route the project's robot_boot_slot.sh walks: A on the title, the left stick up to Load Game, A, the slot, A, Yes, the chapter card). VR Bench must be on for the game BEFORE the start (a start without it sits at the title). The game's own quit is its main window's close message (gone in about 2 s, the process about 12 s later; with the real headset too, 2026-11-26/29). Spots are NAMED saves (Tefa 2026-12-10: never slot numbers): each is put where the Load Game list's first slot under Auto Save loads it (data001Slot.bin), every save copied away first and put back after, proven by hash. Its graphics options live in the system save (data00-1.bin), not in a file PCVR Performance Optimizer may edit, so only REFramework's VR picture size is tuned here.",
  "lanes_prefix": "visceral-re8-vr",
  "exe": "re8.exe",
  "find_exe": {
@@ -162,7 +162,7 @@
  "named_saves": {
   "save_dir": "{steam}\\userdata\\*\\1196590\\remote\\win64_save",
   "slot_file": "data001Slot.bin",
-  "say": "the library is <The Optimizer's folder>\\resident-evil-village\\saves\\<name>\\data001Slot.bin. Keep a save under a name: python -m engine.cli saves keep resident-evil-village \"Village - Church\" (from the first slot under Auto Save)"
+  "say": "the library is <PCVR Performance Optimizer's folder>\\resident-evil-village\\saves\\<name>\\data001Slot.bin. Keep a save under a name: python -m engine.cli saves keep resident-evil-village \"Village - Church\" (from the first slot under Auto Save)"
  },
  "spots_find": {},
  "godmode": null,
@@ -202,7 +202,7 @@
   "The music stays muted (Tefa's rule for every game)"
  ],
  "unchecked": [
-  "to_play: the presses come from the project's robot_boot_slot.sh (2026-12-05 to 12-11, puppet.py's taps); not yet walked through The Optimizer's vr_press",
+  "to_play: the presses come from the project's robot_boot_slot.sh (2026-12-05 to 12-11, puppet.py's taps); not yet walked through PCVR Performance Optimizer's vr_press",
   "named saves: the library starts empty; keep at least one save under a name before a tour (no save of Tefa's is used unnamed)",
   "crash_signs: '[critical]' is a guess at REFramework's crash line",
   "the save swap writes in Steam's cloud-synced save folder: the saves put back get the time of now so Steam keeps them; not yet seen through a Steam start",

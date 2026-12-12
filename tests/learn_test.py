@@ -85,7 +85,7 @@ def main():
     check(res["problems"] and any("spots" in p for p in res["problems"]),
           "learn_draft: what the pack still lacks is said (no spots)")
     check(res["file"].startswith(os.path.join(os.environ["OPTIMIZER_DIR"], "drafts")),
-          "learn_draft: only into The Optimizer's drafts folder, never the app's packs")
+          "learn_draft: only into PCVR Performance Optimizer's drafts folder, never the app's packs")
     os.environ["OPTIMIZER_PACKS_DIR"] = os.path.join(t, "no-packs")
     row = next((r for r in P.rows() if r["name"] == "pretend-quest"), None)
     check(row and row["draft"] and row["unchecked"] >= 4, "the draft shows in the game list as a draft, with its count")

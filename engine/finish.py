@@ -84,7 +84,7 @@ def _rank_key(tour, sid):
 
 def result(game):
     tour = T.load(game)
-    lines = [f"The Optimizer: {tour['pack']}, {time.strftime('%Y-%m-%d %H:%M')}",
+    lines = [f"PCVR Performance Optimizer: {tour['pack']}, {time.strftime('%Y-%m-%d %H:%M')}",
              f"Target: {tour['target']:g} frames a second ("
              + ("the refresh rate picked in the window" if tour.get("target_picked") else "the game pack's own")
              + f"). Finished in phase: {tour['phase']}"
@@ -289,7 +289,7 @@ def survey_lines(tour):
 
 
 def undo(game):
-    """Every file The Optimizer changed for this game put back as it was. Nothing is sent live while the game runs."""
+    """Every file PCVR Performance Optimizer changed for this game put back as it was. Nothing is sent live while the game runs."""
     tour = T.load(game)
     lines = K.restore_all(game) or ["no file had been changed"]
     if C.game_running(tour["exe"]):

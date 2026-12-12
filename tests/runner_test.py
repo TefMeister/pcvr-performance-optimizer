@@ -46,7 +46,7 @@ def main():
           and srv["args"][0].endswith(os.path.join("toolbox", "server.py")),
           "runner_writes_mcp_config: the toolbox for this game (and the connector when it has a server)")
     check(srv["env"].get("OPTIMIZER_DIR") == os.environ["OPTIMIZER_DIR"],
-          "runner_writes_mcp_config: The Optimizer's own settings go to the toolbox")
+          "runner_writes_mcp_config: PCVR Performance Optimizer's own settings go to the toolbox")
     check(os.path.dirname(cfg_path) == os.path.join(os.environ["OPTIMIZER_DIR"], "pretend", "agent"),
           "runner_writes_mcp_config: in the game's own agent folder")
     headset_cmd, headset_prompt = run.build("pretend", "claude-code", headset=True)

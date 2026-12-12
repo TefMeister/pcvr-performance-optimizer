@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""run.py - starts the AI agent on the job, with only The Optimizer's toolbox and the game's connector.
+"""run.py - starts the AI agent on the job, with only PCVR Performance Optimizer's toolbox and the game's connector.
 
     python runner/run.py <pack> [--agent claude-code] [--headset] [--target 90]
                                                                        run the job (waits until the agent ends); the
@@ -54,7 +54,7 @@ def _agent(name):
     if not a.get("cmd"):
         raise SystemExit(f"run: '{name}' has no command line yet ({a.get('note', '')})")
     if a.get("runnable") is False:
-        raise SystemExit(f"run: '{name}' is not started by The Optimizer yet: {a.get('why_not', '')}")
+        raise SystemExit(f"run: '{name}' is not started by PCVR Performance Optimizer yet: {a.get('why_not', '')}")
     return a
 
 

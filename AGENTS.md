@@ -1,9 +1,9 @@
-# AGENTS.md: The Optimizer, for an AI agent
+# AGENTS.md: PCVR Performance Optimizer, for an AI agent
 
-You are an AI agent and someone wants you to run The Optimizer, or to learn how. This page is written for you. The
+You are an AI agent and someone wants you to run PCVR Performance Optimizer, or to learn how. This page is written for you. The
 README is written for the person.
 
-## What The Optimizer is
+## What PCVR Performance Optimizer is
 
 A Windows app that finds the best-looking settings a PC VR game can hold at the headset's frame rate (72, 80, 90,
 100, 120 or 144 frames a second, picked by the person). An AI agent does the touring: it launches the game, visits its
@@ -13,7 +13,7 @@ The person reads the result.
 
 **You never get a shell, file access or the web for this.** You get two MCP servers (stdio) and nothing else:
 
-1. **The Optimizer's toolbox** (`toolbox/server.py --pack <game>`): one tool per step of the job.
+1. **PCVR Performance Optimizer's toolbox** (`toolbox/server.py --pack <game>`): one tool per step of the job.
 2. **The game's live connector** (UEVR-MCP, the RE Engine MCP, our MCP Game Bridge, fnv-mcp ...), limited to the few
    tools the game pack names (find a menu, press a key, read the log, check the player).
 
@@ -55,7 +55,7 @@ are measured, never changed. You do not have to remember these: the tools keep t
 `tests/dry_run.py` runs the whole job against a pretend game (a small Python program that answers like a game and
 writes made-up frame recordings; it is in the source repository, not the download zip). Nothing real is launched or changed; everything lives in a temp folder.
 
-- The dry run lives in the source repository (github.com/TefMeister/the-optimizer), not in the download zip: clone or
+- The dry run lives in the source repository (github.com/TefMeister/pcvr-performance-optimizer), not in the download zip: clone or
   download the source to practise.
 - `python tests/dry_run.py --prepare` sets the pretend world up and prints exactly what to give any agent: one MCP
   server line (JSON, the common `mcpServers` shape), its environment, and the prompt (`job/job.md` plus one line).

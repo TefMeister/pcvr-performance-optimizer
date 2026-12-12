@@ -22,7 +22,7 @@
     ],
     "prompt_via": "stdin",
     "tested": true,
-    "note": "Run in the background in the game's own agent folder. --tools \"\" takes every built-in tool away (no shell, no files, no web); --strict-mcp-config and --allowedTools leave it only The Optimizer's toolbox and the game's connector. The run uses your own Claude account.",
+    "note": "Run in the background in the game's own agent folder. --tools \"\" takes every built-in tool away (no shell, no files, no web); --strict-mcp-config and --allowedTools leave it only PCVR Performance Optimizer's toolbox and the game's connector. The run uses your own Claude account.",
     "mcp_format": "claude-json",
     "docs": "https://docs.claude.com/en/docs/claude-code/cli-reference"
   },
@@ -64,7 +64,7 @@
     "prompt_via": "stdin",
     "tested": false,
     "runnable": false,
-    "why_not": "its docs (read 2026-12-12) show how to give it only our MCP servers and only some of their tools (.gemini/settings.json: mcpServers with includeTools, mcp.allowed; --allowed-mcp-server-names), but not how to switch its own shell, file and web tools off in a run with nobody there (the Policy Engine page was not read). Until that is checked, The Optimizer will not start it.",
+    "why_not": "its docs (read 2026-12-12) show how to give it only our MCP servers and only some of their tools (.gemini/settings.json: mcpServers with includeTools, mcp.allowed; --allowed-mcp-server-names), but not how to switch its own shell, file and web tools off in a run with nobody there (the Policy Engine page was not read). Until that is checked, PCVR Performance Optimizer will not start it.",
     "docs": "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/headless.md ; https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md ; https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/cli-reference.md",
     "note": "Headless with -p or piped stdin; --output-format stream-json; MCP tools are named mcp_<server>_<tool>, so server names here avoid underscores. The runner writes .gemini/settings.json in the game's agent folder (project settings)."
   },

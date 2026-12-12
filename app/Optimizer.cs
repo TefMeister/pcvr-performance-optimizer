@@ -1,4 +1,4 @@
-// Optimizer.cs -- The Optimizer's window: pick a game, pick the AI, Start; then a plain line of where the run is; at the
+// Optimizer.cs -- PCVR Performance Optimizer's window: pick a game, pick the AI, Start; then a plain line of where the run is; at the
 // end, the result. It never drives the game: Start hands the job to the AI (runner\run.py), Stop and Undo call the
 // Python side. Still (no animation, no scan lines: it may hang in the headset through Window View), wide rather than tall.
 //
@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.15";
+    public const string Version = "0.1.16";
     public static string TestDir;
 
     [STAThread]
@@ -69,7 +69,7 @@ class OptimizerUi : Form {
     bool noGame = false;          // while a learn run goes: the game list is read again every 20 s, so its draft shows
 
     public OptimizerUi() {
-        Text = "The Optimizer " + Program.Version;
+        Text = "PCVR Performance Optimizer " + Program.Version;
         BackColor = Back; ForeColor = Text1;
         Font = new Font("Segoe UI", 10f);
         ClientSize = new Size(1120, 476);
@@ -77,7 +77,7 @@ class OptimizerUi : Form {
         string ico = FirstFile(Path.Combine(Py.Root, "optimizer.ico"), Path.Combine(Py.Root, "app", "optimizer.ico"));
         if (ico != null) { Icon = new Icon(ico); Backdrop.Init(this, ico, Back); }
 
-        title.Text = "The Optimizer " + Program.Version;
+        title.Text = "PCVR Performance Optimizer " + Program.Version;
         title.Font = new Font("Segoe UI Semibold", 17f);
         title.ForeColor = Text1; title.AutoSize = true; title.Location = new Point(18, 12);
 
@@ -113,7 +113,7 @@ class OptimizerUi : Form {
         Button(learn, "Learn", 912, Color.FromArgb(70, 60, 120)); learn.Top = 96;
         // 0.1.14 (F-390): a grey hint inside the box (EM_SETCUEBANNER) and tips on both
         HandleCreated += (s, e) => SendMessage(learnName.Handle, 0x1501, (IntPtr)1, "a game with no pack: its name");
-        tip.SetToolTip(learnName, "A game The Optimizer has no pack for: type its name, then press Learn");
+        tip.SetToolTip(learnName, "A game PCVR Performance Optimizer has no pack for: type its name, then press Learn");
         tip.SetToolTip(learn, "Make a pack for a game that has none: an AI reads its notes and folders (uses your AI account)");
 
         where.Font = new Font("Segoe UI Semibold", 12.5f); where.ForeColor = Accent; where.AutoSize = true;

@@ -1,10 +1,10 @@
-"""settings.py - where The Optimizer keeps things, its numbers (named once, each with why), and the per-game state.
+"""settings.py - where PCVR Performance Optimizer keeps things, its numbers (named once, each with why), and the per-game state.
 
 Everything a run leaves is under %LOCALAPPDATA%\\TheOptimizer\\ (OPTIMIZER_DIR in tests):
   meter\\                 the frame meter's files (one CSV per VR session, <exe>.live.json while it runs)
   meter-layer\\           the installed copy of the meter (the DLL, its manifest, lanes_tune_meter.txt)
   <game>\\state.json      one game's tuning: its profile, each setting's step now and at the start, what was tried
-  <game>\\backup\\        the game's own settings files as they were before The Optimizer first touched them
+  <game>\\backup\\        the game's own settings files as they were before PCVR Performance Optimizer first touched them
 (The meter keeps its first name, lanes_tune_meter, from when it was built inside Lanes as Tune-o-matiC.)
 """
 import json

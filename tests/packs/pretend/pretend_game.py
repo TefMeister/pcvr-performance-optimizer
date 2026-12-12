@@ -1,4 +1,4 @@
-"""pretend_game.py - a pretend game for The Optimizer's tests and its dry run: no window, no graphics, nothing real.
+"""pretend_game.py - a pretend game for PCVR Performance Optimizer's tests and its dry run: no window, no graphics, nothing real.
 
 While it "runs" it:
   - keeps the running file (OPTIMIZER_RUNNING_FILE) in place, so the toolbox sees the game as running;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.16 (being built), 2026-12-12: a new name: PCVR Performance Optimizer (formerly The Optimizer)
+
+- Tefa: "we need a more fitting name for what this app does, The Optimizer is too broad"; picked: "PCVR Performance
+  Optimizer". The window, the download (`PCVRPerformanceOptimizer-<version>.zip`), the desktop icon (the installer
+  takes the old "The Optimizer" icon away), the GitHub page (github.com/TefMeister/pcvr-performance-optimizer; the old
+  address redirects), the README, AGENTS.md and the jobs say the new name.
+- Kept on purpose: the program (`TheOptimizer.exe`) and its folders (`%LOCALAPPDATA%\Programs\TheOptimizer`,
+  `%LOCALAPPDATA%\TheOptimizer`), so earlier runs, their backups and Undo keep working.
+
 ## 0.1.15 (being built), 2026-12-12: a headset from public specs: the Pimax Dream Air
 
 - Tefa: "is it possible to somehow simulate a different headset just based on public info about the headset specs?

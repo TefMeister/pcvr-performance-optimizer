@@ -1,4 +1,4 @@
-"""make_icon.py - draws The Optimizer's icon (app/optimizer.ico) with nothing but Python: a dark rounded tile with a
+"""make_icon.py - draws PCVR Performance Optimizer's icon (app/optimizer.ico) with nothing but Python: a dark rounded tile with a
 gauge dial whose arc runs from cyan to violet (the family colours of our helper apps) and a needle resting just past
 the top, in the "holds 72" zone. Original artwork, made for this app.
 

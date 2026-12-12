@@ -1,4 +1,4 @@
-"""toolbox_test.py - The Optimizer's toolbox (the MCP server the AI uses), driven over its pipes the way an AI agent
+"""toolbox_test.py - PCVR Performance Optimizer's toolbox (the MCP server the AI uses), driven over its pipes the way an AI agent
 drives it, with the pretend game (tests/packs/pretend) in a temp folder. Checks the safety rules that live in the tools:
 no launch without the VR files or while a session holds the game, no save swap while the game runs, a swap left in
 force by a stop is put back first thing, and the game is quit by its own quit, never killed. Exit 0 = pass."""

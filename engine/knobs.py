@@ -4,7 +4,7 @@ Kinds of setting (a profile's "kind"):
   ini             a key in an .ini-style file; "section" is the whole header line as written ("[BetterVR][Settings]")
   json            a key in a JSON file, dotted for nesting ("steamvr.supersampleScale"); "also" sets fixed keys with it
   console_script  a file of console lines "<name> <value>" run when the game starts (UEVR's user_script.txt)
-  ask             a setting only the game's own menu (or a launcher) can change: The Optimizer says which step to pick,
+  ask             a setting only the game's own menu (or a launcher) can change: PCVR Performance Optimizer says which step to pick,
                   and `python -m engine.cli set <game> <knob> <step>` records what was picked
   gsa_option      one ("<key>", <n>) pair inside an .ini's GFXSettings=(GsaOptions=(...)) line (Silent Hill 2's own
                   options); "map" may give each step a display name ({"2": "Balanced"})
@@ -272,7 +272,7 @@ def _env_set(text, knob, values, nl, path):
                 _, comment = _cut_comment(m.group(4))
                 lines[i] = m.group(1) + m.group(2) + m.group(3) + '"' + value + '"' + comment
             continue
-        new = f"set {key}={value}" if bat else f'$env:{key} = "{value}"   # added by The Optimizer'
+        new = f"set {key}={value}" if bat else f'$env:{key} = "{value}"   # added by PCVR Performance Optimizer'
         starts = re.compile(r"start-process|\.exe\b|^\s*&\s|^\s*start\s", re.I)
         at = next((i for i, l in enumerate(lines) if starts.search(l) and not l.lstrip().startswith(("#", "rem", "::"))),
                   len(lines))
@@ -411,7 +411,7 @@ def restore_all(game_name):
             out.append(f"restored: {path}")
         elif os.path.isfile(path):
             os.remove(path)
-            out.append(f"removed (The Optimizer made it): {path}")
+            out.append(f"removed (PCVR Performance Optimizer made it): {path}")
     return out
 
 

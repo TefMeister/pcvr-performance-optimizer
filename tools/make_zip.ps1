@@ -20,7 +20,7 @@ if ($hits) {
     exit 1
 }
 
-$zip = Join-Path $OutDir "TheOptimizer-$Version.zip"
+$zip = Join-Path $OutDir "PCVRPerformanceOptimizer-$Version.zip"
 if (Test-Path $zip) { Remove-Item $zip -Confirm:$false }
 # forward slashes inside the zip (Compress-Archive on Windows PowerShell writes backslashes; some unzip tools warn)
 $pyzip = "import os,sys,zipfile`nd,z=sys.argv[1],sys.argv[2]`nwith zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED) as f:`n for b,_,fs in os.walk(d):`n  for n in sorted(fs):`n   full=os.path.join(b,n); f.write(full, os.path.relpath(full,d).replace(os.sep,'/'))"

@@ -1,7 +1,7 @@
 {
  "name": "fallout-ttw-vr",
  "label": "Fallout: Tale of Two Wastelands in VR (TTWVR, Tefa's modlist)",
- "notes": "Fallout: New Vegas with Tale of Two Wastelands (Fallout 3 inside it), KUPOkinz's TTWVR and Tefa's own modlist (it-never-gets-old-vr), run through Mod Organizer 2. ALWAYS the profile 'TTW VR - MCP' (a copy of the play profile 'TTW VR' with the fnv-mcp companion on and its own saves): Tefa's play profile is never touched. Tefa 2026-12-12: 'to make sure all the HD packs we install play nice with the framerates'. So the packs are REPORT ONLY: the tour turns each off for one test at the worst spots, puts it back, and the result says what it costs where; it never removes a mod, never leaves one off, never writes the play profile. Tefa decides; when the list changes, the project's INSTALL.md is gone over again (its own rule). TWO LIMITS TODAY: (1) Fallout: New Vegas is a 32-bit program and The Optimizer's frame meter is 64-bit only, so preflight refuses until a 32-bit meter exists; (2) on the pretend headset (OpenXR Simulator) TTWVR shows its menus but no 3D world (the project's notes 2026-11-11), so a tour of this game needs the real headset.",
+ "notes": "Fallout: New Vegas with Tale of Two Wastelands (Fallout 3 inside it), KUPOkinz's TTWVR and Tefa's own modlist (it-never-gets-old-vr), run through Mod Organizer 2. ALWAYS the profile 'TTW VR - MCP' (a copy of the play profile 'TTW VR' with the fnv-mcp companion on and its own saves): Tefa's play profile is never touched. Tefa 2026-12-12: 'to make sure all the HD packs we install play nice with the framerates'. So the packs are REPORT ONLY: the tour turns each off for one test at the worst spots, puts it back, and the result says what it costs where; it never removes a mod, never leaves one off, never writes the play profile. Tefa decides; when the list changes, the project's INSTALL.md is gone over again (its own rule). TWO LIMITS TODAY: (1) Fallout: New Vegas is a 32-bit program and PCVR Performance Optimizer's frame meter is 64-bit only, so preflight refuses until a 32-bit meter exists; (2) on the pretend headset (OpenXR Simulator) TTWVR shows its menus but no 3D world (the project's notes 2026-11-11), so a tour of this game needs the real headset.",
  "lanes_prefix": "it-never-gets-old-vr",
  "exe": "FalloutNV.exe",
  "find_exe": {
@@ -203,7 +203,7 @@
  "unchecked": [
   "the frame meter cannot measure this game yet: Fallout: New Vegas is 32-bit, the meter 64-bit only (preflight refuses)",
   "the pretend headset shows no 3D world with TTWVR (2026-11-11): a tour of this game needs the real headset",
-  "launch: Mod Organizer's moshortcut start of the run button has not been tried from The Optimizer",
+  "launch: Mod Organizer's moshortcut start of the run button has not been tried from PCVR Performance Optimizer",
   "quit: the window close of FalloutNV.exe is not yet seen working (the connector's own quit is the console's qqq)",
   "spots: the console's load <name> through fnv_console is from fnv-mcp's tool list, not yet run; the profile holds one save today",
   "crash_signs: any new file in Mod Organizer's crashDumps folder during the run is taken as a crash (a guess)",

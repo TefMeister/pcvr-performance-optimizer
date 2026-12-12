@@ -1,4 +1,4 @@
-﻿# app_test.ps1 -- The Optimizer's window: it builds; with --test-dir it lists the pretend game from a test packs folder;
+﻿# app_test.ps1 -- PCVR Performance Optimizer's window: it builds; with --test-dir it lists the pretend game from a test packs folder;
 # a run left going (progress.json in phase "visiting") is found when the window opens again, shown, and Stop is on
 # (Review Focus 2); Stop is pressed by a posted message only (never the real mouse); and no real file changes (checksums
 # before and after). Exit 0 = pass.
@@ -57,7 +57,7 @@ Start-Sleep -Milliseconds 800
 $s = Get-Content $stateFile -Raw | ConvertFrom-Json
 Check ($s.games -contains "pretend") "the game list holds the pretend game from the test packs folder"
 $ver = ([regex]::Match((Get-Content (Join-Path $root "app\Optimizer.cs") -Raw), 'Version = "([^"]+)"')).Groups[1].Value
-Check ($s.title -eq "The Optimizer $ver") "the title says the version ($ver, read from the app's source)"
+Check ($s.title -eq "PCVR Performance Optimizer $ver") "the title says the version ($ver, read from the app's source)"
 Check ($s.selected -eq "pretend" -and $s.stop_enabled -and -not $s.start_enabled) "reopen_finds_running_run: the run left going is shown, Stop is on, Start is off"
 Check ($s.progress -match "save slot 1" -and $s.progress -match "2 of 3") "reopen_finds_running_run: it shows where the run is"
 Check ($s.headset -eq "quest2" -and $s.found -match "Quest 2") "the headset found on the PC (Virtual Desktop names a Quest 2) is picked first (OPT-037)"
