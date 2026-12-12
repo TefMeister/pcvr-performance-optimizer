@@ -32,7 +32,10 @@ HEAD_AT_REST = (0.0, 1.7, 0.0, 0.0)       # x, y, z, yaw (degrees): where the ho
 TICK_S = 0.05                              # the hands are written this often (they follow the head)
 CHECK_S = 1.0                              # is the game still running? asked this often
 START_WAIT_S = 300                         # the game has this long to start before the keeper gives up
-WOBBLE_M = 0.002                           # 2 mm, as the EVP app: a mod that hides hands held perfectly still keeps them
+WOBBLE_M = float(os.environ.get("OPTIMIZER_HANDS_WOBBLE_M") or 0)   # metres; 0 = perfectly still. F-423 (Tefa 2026-12-12:
+# "pressing enter didn't register ... instead of a keyboard prompt to continue, i get a gamepad one"): the EVP app's 2 mm
+# wobble made REFramework think the controllers were in use and switch the game to gamepad; Visceral calls a hand asleep
+# only when it reads 0 0 0, so still hands stay shown
 
 
 def hold(pack, game_dir):

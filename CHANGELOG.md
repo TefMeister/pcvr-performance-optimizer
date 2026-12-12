@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.25, 2026-12-12: the held hands no longer take the keyboard away
+
+- With the pretend hands held forward, Resident Evil Village showed gamepad prompts and Enter did not always register
+  (Tefa: "pressing enter didn't register for a few times again, and instead of a keyboard prompt to continue, i get a
+  gamepad one", F-423): a 2 mm wobble kept the controllers "in use". The hands are now held perfectly still; Tefa
+  checked it in his run: "worked every time and the hands were pointing correctly without shaking left and right".
+
 ## 0.1.24, 2026-12-12: no more black window popping up
 
 - During a guided run with the pretend hands, a black window popped up every second (Tefa: "blck window keeppoppng

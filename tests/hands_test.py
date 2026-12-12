@@ -65,6 +65,8 @@ def main():
         check(near(H.hold(pack, game_dir)["right"], [0.08, 1.42, -0.27, 21, 69]),
               "a VR mod found in the game's folder: that mod's wrist")
 
+        check(H.WOBBLE_M == 0, "the hands are held perfectly still (F-423: a wobble made REFramework switch the game to "
+              "gamepad, so Enter did not always register)")
         r = H.place([0.08, 1.42, -0.27, 0, 0], (0.0, 1.7, 0.0, 0.0))
         check(near(r, [0.08, 1.42, -0.27, 0, 0]), "the head at rest: the hand where the hold says")
         r = H.place([0.08, 1.42, -0.27, 0, 0], (1.0, 1.7, 2.0, 90.0))
