@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.18";
+    public const string Version = "0.1.19";
     public static string TestDir;
 
     [STAThread]
@@ -92,7 +92,7 @@ class OptimizerUi : Form {
         agents.DropDownStyle = ComboBoxStyle.DropDownList; agents.Bounds = new Rectangle(444, 62, 250, 28);
         // 0.1.18 (OPT-050, Tefa: "there must be an option to download both AI assisted and standalone versions of the
         // app"): "No AI" runs runner\standalone.py; the standalone download (a standalone.txt beside the app) has only it.
-        if (Standalone) agents.Items.Add("No AI (standalone)");
+        if (Standalone) { agents.Items.Add("No AI (standalone)"); agents.Visible = false; }     // F-398: a fixed line instead
         else agents.Items.AddRange(new object[] { "Claude Code", "No AI (standalone)", "other MCP agents (untested)" });
         agents.SelectedIndex = 0;
         foreach (var c in new[] { games, agents }) { c.BackColor = Color.FromArgb(24, 26, 34); c.ForeColor = Text1; c.FlatStyle = FlatStyle.Flat; }
@@ -149,7 +149,10 @@ class OptimizerUi : Form {
         undo.Click += (s, e) => Background("putting every file back ...", "--undo");
         learn.Click += (s, e) => StartLearn();
         agents.SelectedIndexChanged += (s, e) => RefreshNow();
-        if (Standalone) { learn.Visible = false; learnName.Visible = false; }
+        if (Standalone) {
+            learn.Visible = false; learnName.Visible = false;
+            Place(new SkinLabel { Text = "Runs with no AI (the Standalone version)", ForeColor = Text2, AutoSize = true }, 444, 66);
+        }
         share.Click += (s, e) => ShareTour();
         tip.SetToolTip(share, "Help improve PCVR Performance Optimizer: send this tour's result to the developer (you see it all first)");
         games.SelectedIndexChanged += (s, e) => { ShowLastTarget(); RefreshNow(); };
@@ -187,7 +190,7 @@ class OptimizerUi : Form {
         string text = Py.Run("-m engine.cli headsets --json", out code, 30000);
         var d = code == 0 ? Json.Obj(Json.Parse(text.Trim())) : null;
         headsetIds.Clear(); headsetRates.Clear(); headsetPick.Items.Clear();
-        headsetIds.Add(null); headsetRates.Add(AllTargets); headsetPick.Items.Add("any headset (no profile)");
+        headsetIds.Add(null); headsetRates.Add(AllTargets); headsetPick.Items.Add("no particular headset");
         var rows = d == null ? null : Json.Arr(Get(d, "headsets"));
         var f = d == null ? null : Json.Obj(Get(d, "found"));
         string fid = f == null ? "" : Json.Str(Get(f, "id"));
@@ -319,7 +322,7 @@ class OptimizerUi : Form {
             lastLine = Json.Str(Get(p, "last"));
             if (active && !agentAlive) lastLine = "No AI is running this now (it was cut off): Stop closes the game by its own quit and puts everything back.";
         } else if (game != null) line = "ready: press Start and walk away; the AI does the rest";
-        else if (noGame) line = "No game to tune on this PC yet: the line at the bottom says why (or Learn a new game's pack)";
+        else if (noGame) line = "No game to tune on this PC yet: the line at the bottom says why" + (Standalone ? "" : " (or Learn a new game's pack)");
         if (where.Text != line) where.Text = line;
         if (last.Text != lastLine) last.Text = lastLine.Length > 160 ? lastLine.Substring(0, 160) + " ..." : lastLine;
         string res = game == null ? "" : ReadResult(game);

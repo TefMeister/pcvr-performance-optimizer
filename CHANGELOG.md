@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.19, 2026-12-12: the Standalone download fixed (a stranger's install; FAULTS F-396, F-397, F-398)
+
+- The installer copies the Standalone marker, so the installed Standalone version opens with no AI (it opened as the
+  AI version); installing the AI-assisted download over it takes the marker away again.
+- The Standalone zip has its own README (no AI needed, which games, what it does need) and leaves the AI-only files
+  out (AGENTS.md, the jobs, the agents list, the learn toolbox).
+- The Standalone window: a plain "Runs with no AI" line instead of an AI list with one choice, no Learn hint; the
+  headset words plainer ("no particular headset"; "your Meta Quest 3 (Virtual Desktop streamed to it ...)").
+- Releases are marked Latest from now on (still 0.x, being built), so the Releases page shows which one to take.
+- Tests: `tests/downloads_test.ps1` (both zips, both installs, in a scratch folder).
+
 ## 0.1.18 (being built), 2026-12-12: two downloads, AI-assisted and Standalone; Village tested both ways (OPT-038, OPT-050)
 
 - **Standalone (no AI)** (Tefa: "make it into a standalone app ... that doesn't require AI to operate at all"; "there

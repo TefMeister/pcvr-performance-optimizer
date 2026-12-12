@@ -79,12 +79,13 @@ def detect():
     pid = match(name) if name else None
     if pid:
         when = (vd.get("LastConnectDate") or "")[:10]
-        how = f"Virtual Desktop last streamed to a {name}" + (f" ({when})" if when else "")
+        how = f"your {name} (Virtual Desktop streamed to it" + (f" on {when})" if when else ")")
         if runtime:
-            how += f"; the OpenXR runtime now: {runtime}"
+            how += f". VR software now: {runtime}"
         return {"id": pid, "label": profiles()[pid]["label"], "how": how}
-    why = f"Virtual Desktop names {name}, which has no profile yet" if name else "no headset named by Virtual Desktop"
-    return {"id": None, "label": None, "how": why + (f"; the OpenXR runtime now: {runtime}" if runtime else "")}
+    why = (f"Virtual Desktop names a {name}, which has no profile yet: pick the nearest one" if name else
+           "No headset found yet (Virtual Desktop names one once it has streamed to it): pick yours in the list")
+    return {"id": None, "label": None, "how": why + (f". VR software now: {runtime}" if runtime else "")}
 
 
 def check_target(pid, target):

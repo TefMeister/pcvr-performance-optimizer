@@ -45,20 +45,28 @@ if ([version]$ver -lt [version]"3.12") { Write-Output "Python $ver is too old: P
 
 # 2. the app
 $to = Join-Path $env:LOCALAPPDATA "Programs\TheOptimizer"
+if ($env:OPTIMIZER_INSTALL_TO) { $to = $env:OPTIMIZER_INSTALL_TO }      # tests only: a scratch folder, no icon, no downloads
 # F-045: its window open holds TheOptimizer.exe ("file in use" halfway through the copy); say so before copying anything.
 # It is never closed from here: a tour may be running in it.
 $open = Get-Process TheOptimizer -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($to, [StringComparison]::OrdinalIgnoreCase) }
 if ($open) { Write-Output "PCVR Performance Optimizer's window is open: close it (Stop first if a run is going), then run this again. Nothing was changed."; Finish 1 }
 New-Item -ItemType Directory -Force $to | Out-Null
-foreach ($f in "TheOptimizer.exe", "optimizer.ico", "README.md", "LICENSE") {
+foreach ($f in "TheOptimizer.exe", "optimizer.ico", "README.md", "LICENSE", "AGENTS.md") {
     if (Test-Path (Join-Path $From $f)) { Copy-Item (Join-Path $From $f) (Join-Path $to $f) -Force }
 }
+# F-396 (Workshop 2026-12-12): the Standalone download's marker goes with it, and an AI-assisted install over a
+# Standalone one takes it away again (else the window stays in no-AI mode)
+$marker = Join-Path $to "standalone.txt"
+if (Test-Path (Join-Path $From "standalone.txt")) { Copy-Item (Join-Path $From "standalone.txt") $marker -Force; Write-Output "Installed as the Standalone version (no AI)." }
+elseif (Test-Path $marker) { Remove-Item $marker -Force; Write-Output "Installed as the AI-assisted version (the Standalone marker was taken away)." }
 foreach ($d in "engine", "toolbox", "runner", "job", "packs", "meter") {
     if (Test-Path (Join-Path $From $d)) {
         Remove-Item -Recurse -Force (Join-Path $to $d) -ErrorAction SilentlyContinue
         Copy-Item -Recurse (Join-Path $From $d) (Join-Path $to $d)
     }
 }
+
+if ($env:OPTIMIZER_INSTALL_TO) { Write-Output "Installed to $to (test: no helpers, no meter build, no icon)."; Finish 0 }
 
 # 3. the menu helpers, when Lanes is not here (Lanes carries its own copy, and PCVR Performance Optimizer uses that one)
 $lanes = Get-ChildItem (Join-Path $env:USERPROFILE ".claude\plugins\cache\lanes-plugin\lanes\*\tools\menu-o-matic") -Directory -ErrorAction SilentlyContinue
