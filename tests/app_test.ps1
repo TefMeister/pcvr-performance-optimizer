@@ -122,6 +122,7 @@ for ($i = 0; $i -lt 40 -and -not $ans; $i++) {
     if (Test-Path "$t3\optimizer\pretend\guide-answer.json") { $ans = Get-Content "$t3\optimizer\pretend\guide-answer.json" -Raw | ConvertFrom-Json }
 }
 Check ($ans -and $ans.id -eq "t1" -and $ans.button -eq "DONE") "guided: pressing DONE writes the answer for that step"
+Check ($s3.find_game_visible -and $s3.find_game_right -lt $s3.agents_left - 8) "a Find game... button sits beside the Game list, clear of the AI box (OPT-071)"
 # OPT-073: Frozen / crashed at every step, two presses (the first only arms it)
 Check ($s3.frozen_visible) "guided: a Frozen / crashed button shows at every step (OPT-073)"
 $fz = "$t3\optimizer\pretend\guide-frozen.json"

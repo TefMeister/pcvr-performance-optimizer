@@ -165,14 +165,121 @@ def _steam_libraries():
     return out
 
 
-def exe_path(pack):
-    """The game's program on this PC, or None."""
+# ---- finding a game outside Steam (OPT-071, Tefa 2026-12-12: "must either locate installed games automatically or
+# optionally have a button guide the app to the install folder") ------------------------------------------------------
+FIND_DEPTH = 3                 # folders down from a picked (or store) folder the program is looked for
+
+
+def _folders_path():
+    return os.path.join(C.base_dir(), "game-folders.json")
+
+
+def _saved_folders():
+    try:
+        with open(_folders_path(), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def program_name(pack):
     fe = pack.get("find_exe") or {}
+    return os.path.basename(fe.get("rel") or pack.get("exe") or "")
+
+
+def _find_in(folder, pack, depth=FIND_DEPTH):
+    """The game's program inside `folder`: at the pack's own place in it, else by its name up to `depth` folders down."""
+    fe = pack.get("find_exe") or {}
+    if fe.get("rel") and os.path.isfile(os.path.join(folder, fe["rel"])):
+        return os.path.join(folder, fe["rel"])
+    want = program_name(pack).lower()
+    if not want or not os.path.isdir(folder):
+        return None
+    top = folder.rstrip("\\/").count(os.sep)
+    for here, dirs, files in os.walk(folder):
+        for f in files:
+            if f.lower() == want:
+                return os.path.join(here, f)
+        if here.rstrip("\\/").count(os.sep) - top >= depth:
+            dirs[:] = []
+        dirs.sort()
+    return None
+
+
+def _store_roots():
+    """Where other stores put their games: GOG's registry list, Epic's install manifests (OPTIMIZER_OTHER_ROOTS and
+    OPTIMIZER_EPIC_MANIFESTS in tests)."""
+    roots = []
+    if os.environ.get("OPTIMIZER_OTHER_ROOTS") is not None:
+        roots += [p for p in os.environ["OPTIMIZER_OTHER_ROOTS"].split(os.pathsep) if p]
+    else:
+        try:
+            import winreg
+            for key in (r"SOFTWARE\WOW6432Node\GOG.com\Games", r"SOFTWARE\GOG.com\Games"):
+                try:
+                    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as k:
+                        for i in range(winreg.QueryInfoKey(k)[0]):
+                            try:
+                                with winreg.OpenKey(k, winreg.EnumKey(k, i)) as g:
+                                    roots.append(winreg.QueryValueEx(g, "path")[0])
+                            except OSError:
+                                pass
+                except OSError:
+                    pass
+        except ImportError:
+            pass
+    mdir = os.environ.get("OPTIMIZER_EPIC_MANIFESTS") or os.path.join(
+        os.environ.get("ProgramData") or r"C:\ProgramData", "Epic", "EpicGamesLauncher", "Data", "Manifests")
+    for item in glob.glob(os.path.join(mdir, "*.item")):
+        try:
+            with open(item, encoding="utf-8", errors="replace") as f:
+                loc = json.load(f).get("InstallLocation")
+            if loc:
+                roots.append(loc)
+        except (OSError, ValueError, AttributeError):
+            pass
+    return [r for r in roots if os.path.isdir(r)]
+
+
+def set_folder(name, folder):
+    """The window's "Find my game..." button: the folder the person picked, kept when the game's program is in it.
+    Returns (ok, what to say, the program found or None)."""
+    pack = load(name)
+    folder = os.path.normpath(folder or "")
+    label = pack.get("label", name).split(" (")[0]
+    if not os.path.isdir(folder):
+        return False, f"no such folder: {folder}", None
+    exe = _find_in(folder, pack)
+    if not exe:
+        return False, (f"{program_name(pack)} is not in that folder (nor in the folders inside it): pick the folder "
+                       f"{label} is installed in"), None
+    saved = _saved_folders()
+    saved[name] = folder
+    os.makedirs(C.base_dir(), exist_ok=True)
+    with open(_folders_path(), "w", encoding="utf-8") as f:
+        json.dump(saved, f, indent=1)
+    return True, f"found {label}: {exe}", exe
+
+
+def exe_path(pack):
+    """The game's program on this PC, or None: the folder the person picked first, then every Steam library, then
+    other stores (GOG, Epic), then the pack's own search patterns."""
+    fe = pack.get("find_exe") or {}
+    mine = _saved_folders().get(pack.get("name", ""))
+    if mine:
+        hit = _find_in(mine, pack)
+        if hit:
+            return hit
     if fe.get("steam_folder") and fe.get("rel"):
         for lib in _steam_libraries():
             p = os.path.join(lib, "steamapps", "common", fe["steam_folder"], fe["rel"])
             if os.path.isfile(p):
                 return p
+    for root in _store_roots():
+        hit = _find_in(root, pack, depth=2)
+        if hit:
+            return hit
     for g in fe.get("globs") or []:
         hits = glob.glob(os.path.expandvars(g))
         if hits:
@@ -191,6 +298,7 @@ def rows():
         p = load(name)
         probs = check(p)
         out.append({"name": name, "label": p.get("label", name), "installed": installed(p),
+                    "exe_name": program_name(p),
                     "complete": not probs, "problems": probs, "unchecked": len(p.get("unchecked") or []),
                     "draft": bool(p.get("draft")), "rules": p.get("rules") or [],
                     # guided mode (OPT-070): the person drives the game, so every complete pack runs with no AI;

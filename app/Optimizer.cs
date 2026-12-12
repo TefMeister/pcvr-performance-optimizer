@@ -72,6 +72,10 @@ class OptimizerUi : Form {
     // 0.1.23 (OPT-073, Tefa 2026-12-12: "a button that says frozen/crashed, so it knows that the data is void and has to
     // be measured again from the start of the game"): shown at every guided step; two presses (no pop-up over the game)
     readonly SkinButton frozenBtn = new SkinButton();
+    // 0.1.23 (OPT-071, Tefa 2026-12-12: "must either locate installed games automatically or optionally have a button
+    // guide the app to the install folder"): Steam, GOG and Epic are searched by themselves; this button takes a folder
+    readonly SkinButton findGame = new SkinButton();
+    readonly List<string[]> allPacks = new List<string[]>();     // name, label, installed ("1"/"0"), program name
     DateTime frozenArmed = DateTime.MinValue;
     const string FrozenText = "Frozen / crashed", FrozenSure = "Sure? Press again";
     string guideId = null;
@@ -100,7 +104,13 @@ class OptimizerUi : Form {
         title.ForeColor = Text1; title.AutoSize = true; title.Location = new Point(18, 12);
 
         Place(new SkinLabel { Text = "Game", ForeColor = Text2, AutoSize = true }, 20, 66);
-        games.DropDownStyle = ComboBoxStyle.DropDownList; games.Bounds = new Rectangle(70, 62, 330, 28);
+        games.DropDownStyle = ComboBoxStyle.DropDownList; games.Bounds = new Rectangle(70, 62, 238, 28);
+        findGame.Text = "Find game..."; findGame.FlatStyle = FlatStyle.Flat; findGame.ForeColor = Color.White;
+        findGame.BackColor = Color.FromArgb(52, 58, 80); findGame.Tag = findGame.BackColor; findGame.Font = new Font("Segoe UI", 9.5f);
+        findGame.FlatAppearance.BorderColor = Color.FromArgb(78, 84, 106); findGame.Bounds = new Rectangle(314, 61, 88, 30);
+        findGame.Click += (s, e) => FindGameMenu();
+        tip.SetToolTip(findGame, "A game installed somewhere it was not found (another drive, GOG, Epic, a copy of its own): show the app its folder");
+        Controls.Add(findGame);
         Place(new SkinLabel { Text = "AI", ForeColor = Text2, AutoSize = true }, 418, 66);
         agents.DropDownStyle = ComboBoxStyle.DropDownList; agents.Bounds = new Rectangle(444, 62, 250, 28);
         // 0.1.18 (OPT-050, Tefa: "there must be an option to download both AI assisted and standalone versions of the
@@ -279,12 +289,13 @@ class OptimizerUi : Form {
     void LoadGames() {
         int code;
         string text = Py.Run("-m engine.cli packs --json", out code, 60000);
-        names.Clear(); games.Items.Clear(); ruleLines.Clear(); packNoAi.Clear(); packNeedsAi.Clear();
+        names.Clear(); games.Items.Clear(); ruleLines.Clear(); packNoAi.Clear(); packNeedsAi.Clear(); allPacks.Clear();
         var rows = Json.Arr(code == 0 ? Json.Parse(text.Trim()) : null);
         if (rows == null) { SetStatus("the game list could not be read: " + text.Trim()); RefreshNow(); return; }
         var notHere = new List<string>();   // 0.1.3: packs whose game is not on this PC, named in the status line
         foreach (var r in rows) {
             var o = Json.Obj(r);
+            if (o != null) allPacks.Add(new[] { Json.Str(o["name"]), Json.Str(o["label"]), Json.Bool(o["installed"]) ? "1" : "0", Json.Str(Get(o, "exe_name")) });
             // 0.1.4: the short name (before " (") keeps the line inside the 170 characters the status line shows
             if (o != null && !Json.Bool(o["installed"])) { string l = Json.Str(o["label"]); int cut = l.IndexOf(" ("); notHere.Add(cut > 0 ? l.Substring(0, cut) : l); }
             if (o == null || !Json.Bool(o["installed"])) continue;
@@ -311,7 +322,7 @@ class OptimizerUi : Form {
         else if (notHere.Count > 0)
             // 0.1.14 (F-391): plural with several packs; the reason also beside Start (the line above the result)
             SetStatus(string.Join(", ", notHere.ToArray()) + (notHere.Count > 1 ? " have packs, but their games or VR mods are"
-                      : " has a pack, but the game or its VR mod is") + " not on this PC (README: \"Where it looks\")");
+                      : " has a pack, but the game or its VR mod is") + " not found on this PC: press Find game... to show where it is");
         else SetStatus("no game here has a pack yet: a game pack says how to launch, quit and tune a game");
         games.Enabled = names.Count > 0;      // an empty list is greyed, not drawn as if something were picked
         noGame = names.Count == 0;
@@ -359,6 +370,35 @@ class OptimizerUi : Form {
             File.Move(tmp, path);
             SetStatus("pressed " + button + ": checking ...");
         } catch (IOException) { }
+    }
+
+    // Find game...: the games with a pack (a found one can be pointed elsewhere too), then its folder
+    void FindGameMenu() {
+        var menu = new ContextMenuStrip();
+        foreach (var p in allPacks) {
+            var me = p;
+            string label = p[1]; int cut = label.IndexOf(" ("); if (cut > 0) label = label.Substring(0, cut);
+            menu.Items.Add(label + (p[2] == "1" ? "   (found)" : "   (not found)"), null, (s, e) => PickGameFolder(me));
+        }
+        if (menu.Items.Count == 0) { SetStatus("no game pack to find a game for"); return; }
+        menu.Show(findGame, new Point(0, findGame.Height));
+    }
+
+    void PickGameFolder(string[] p) {
+        string label = p[1]; int cut = label.IndexOf(" ("); if (cut > 0) label = label.Substring(0, cut);
+        using (var dlg = new FolderBrowserDialog()) {
+            dlg.Description = "Where is " + label + " installed? Pick its folder (the one with " + p[3] + " in it, or the folder above it).";
+            dlg.ShowNewFolderButton = false;
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            int code;
+            string text = Py.Run("-m engine.cli gamefolder " + Py.Quote(p[0]) + " " + Py.Quote(dlg.SelectedPath) + " --json", out code, 60000);
+            var o = Json.Obj(Json.Parse(text.Trim()));
+            SetStatus(o != null ? Json.Str(Get(o, "said")) : text.Trim());
+            if (o != null && Json.Bool(Get(o, "ok"))) {
+                LoadGames();
+                int i = names.IndexOf(p[0]); if (i >= 0) games.SelectedIndex = i;
+            }
+        }
     }
 
     // the first press arms it for a few seconds, the second writes guide-frozen.json for the runner (engine/guide.py)
@@ -639,6 +679,8 @@ class OptimizerUi : Form {
         sb.Append(",\"topmost\":").Append(TopMost ? "true" : "false");
         sb.Append(",\"start_game_visible\":").Append(startGame.Visible ? "true" : "false");
         sb.Append(",\"frozen_visible\":").Append(frozenBtn.Visible ? "true" : "false");
+        sb.Append(",\"find_game_visible\":").Append(findGame.Visible ? "true" : "false");
+        sb.Append(",\"find_game_right\":").Append(findGame.Right).Append(",\"agents_left\":").Append(agents.Left);
         sb.Append(",\"frozen_hwnd\":").Append(frozenBtn.Handle.ToInt64());
         sb.Append(",\"frozen_text\":").Append(Json.Write(frozenBtn.Text));
         sb.Append(",\"guide_line_right\":").Append(where.Right).Append(",\"guide_line_bottom\":").Append(where.Bottom);

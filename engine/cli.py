@@ -548,6 +548,17 @@ def main(argv):
         return cmd_saves(rest)
     if cmd == "packs":
         return cmd_packs(rest)
+    if cmd == "gamefolder":                 # OPT-071: the window's "Find my game..." button
+        from engine import pack as P
+        if len(rest) < 2:
+            C.say("usage: python -m engine.cli gamefolder <pack> <folder> [--json]")
+            return 2
+        ok, said, exe = P.set_folder(rest[0], rest[1])
+        if "--json" in rest:
+            print(json.dumps({"ok": ok, "said": said, "exe": exe}))
+        else:
+            C.say(said)
+        return 0 if ok else 1
     if cmd == "meter":
         return cmd_meter(rest)
     per_game = {"start": cmd_start, "measure": cmd_measure, "next": cmd_next, "set": cmd_set, "status": cmd_status,

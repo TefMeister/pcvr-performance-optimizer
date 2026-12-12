@@ -37,6 +37,9 @@ rules. You drive the game, so no menu script is needed.
   headset" ticked, your real headset is used instead.
 - Steam running, for games bought on Steam.
 
+It finds your games by itself in every Steam library and in GOG Galaxy's and Epic's lists. A game it does not list:
+press **Find game...** beside the Game list, pick the game, then the folder it is installed in.
+
 ## Install
 
 1. Unzip, right-click `install.ps1`, **Run with PowerShell**. A **PCVR Performance Optimizer** icon appears.

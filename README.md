@@ -57,7 +57,12 @@ protects your PC is inside those tools: they refuse what is not allowed.
 
 ### Where it looks
 
-A game shows in the list only when its pack finds the game on this PC. The Silent Hill 2 pack looks for:
+A game shows in the list only when its pack finds the game on this PC. It looks by itself in every Steam library,
+in GOG Galaxy's and the Epic Games launcher's lists of installed games, and in each pack's own places below. A game
+installed anywhere else (another drive, a copy of its own): press **Find game...** beside the Game list, pick the game,
+then its folder (the one with the game's program in it, or the folder above it); the app keeps that folder.
+
+The Silent Hill 2 pack looks for:
 
 - the game in one of your Steam libraries, in its usual folder `SILENT HILL 2`;
 - the Silent Hill 2 VR launcher `SH2VR.exe` in `%LOCALAPPDATA%\Programs\SH2VR` (its `pack.json` also names two `D:\`
