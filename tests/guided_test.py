@@ -145,6 +145,42 @@ def one_run(mode):
                 person=person)
 
 
+def stop_while_running():
+    """Stop pressed while the person's game runs: the runner ends, the game is left running, the step is cleared,
+    and the person is told to close the game and press Undo (files are put back only with the game closed)."""
+    import dry_run
+    t = tempfile.mkdtemp(prefix="optimizer-guided-stop-")
+    env, _ = dry_run.prepare(t)
+    env.update({"OPTIMIZER_PRETEND_LIVE": "1", "OPTIMIZER_GUIDED_MEASURE_S": "1.5"})
+    os.environ.update(env)
+    g = os.path.join(t, "optimizer", "pretend")
+    proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "runner", "guided.py"), "pretend", "--target", "72"],
+                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    person = Person(g)
+    for _ in range(300):
+        p = read(os.path.join(g, "guide.json"))
+        if p and p["line"].startswith("Start the game"):
+            break
+        time.sleep(0.2)
+    person.start_game()
+    time.sleep(1)
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "runner", "run.py"), "pretend", "--stop"], env=env,
+                       capture_output=True, text=True, timeout=120)
+    ended = proc.wait(timeout=30) is not None
+    still = person.running()
+    cleared = not os.path.exists(os.path.join(g, "guide.json"))
+    if still:
+        person.close_game()
+    ok = True
+    for c, what in ((ended, "Stop ends the guided runner"), (still, "Stop leaves the person's game running"),
+                    (cleared, "Stop clears the step from the window"),
+                    ("Undo" in r.stdout and "close the game" in r.stdout.lower(),
+                     f"Stop says to close the game, then press Undo ({r.stdout.strip()[:160]!r})")):
+        check(c, what)
+        ok = ok and c
+    return ok
+
+
 def main():
     r = one_run("normal")
     p = r["person"]
@@ -177,6 +213,7 @@ def main():
     skipped = [s for s in spots.values() if s.get("status") == "unreachable"]
     check(p.skipped and skipped, "Skip this place: that place is left out")
     check(r["code"] == 0 and r["tour"].get("phase") == "done", f"the tour still ended done (exit {r['code']})")
+    stop_while_running()
     print("guided_test: " + ("all passed" if not fails else f"{fails} FAILED"))
     return 1 if fails else 0
 

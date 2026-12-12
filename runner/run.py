@@ -274,12 +274,38 @@ def run(pack_name, agent, headset, target=None, profile=None):
     return code
 
 
+def stop_guided(pack_name):
+    """Stop in guided mode (OPT-060): the person's game is theirs, never closed by the app. The step is cleared and the
+    tour marked stopped; every file is put back now if the game is closed, else after the person closes it (Undo)."""
+    from engine import finish as F
+    from engine import guide as GD
+    from engine import pack as P
+    from engine import tour as T
+    from engine import settings as C
+    pack = P.load(pack_name)
+    GD.clear(pack["name"])
+    try:
+        T.stop(pack["name"], "the Stop button")
+        F.result(pack["name"])
+    except SystemExit:
+        pass
+    if C.game_running(P.exe_path(pack) or pack["exe"]):
+        print("stopped. Your game is still running: close the game, then press Undo to put every file back")
+    else:
+        for line in F.undo(pack["name"]):
+            print(line)
+        print("stopped, every file put back")
+    return 0
+
+
 def stop(pack_name):
     """The Stop button: the agent is ended first (it is our own helper, not the game), then the toolbox's own stop
-    quits the game by its own quit and puts every save back."""
+    quits the game by its own quit and puts every save back. A guided run (OPT-060) never closes the game."""
+    guided = False
     try:
         with open(_run_file(pack_name), encoding="utf-8") as f:
             r = json.load(f)
+        guided = r.get("kind") == "guided"
         if os.name == "nt":
             subprocess.run(["taskkill", "/PID", str(r["pid"]), "/T", "/F"], capture_output=True)
         else:
@@ -287,6 +313,8 @@ def stop(pack_name):
         os.remove(_run_file(pack_name))
     except (OSError, ValueError, KeyError):
         pass
+    if guided:
+        return stop_guided(pack_name)
     from toolbox import tools
     res, _ = tools.call(tools.Box(pack_name), "stop", {"why": "the Stop button"})
     print(res["say"])
