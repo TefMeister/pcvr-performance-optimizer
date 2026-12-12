@@ -3,7 +3,7 @@
 *Formerly "The Optimizer" (renamed 2026-12-12, 0.1.16: the old name was too broad). Its folders on your PC keep the
 old name, `TheOptimizer`, so earlier runs and their backups are still found.*
 
-> 🔧 **0.1.16, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.17, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
@@ -105,6 +105,9 @@ this repository (the source; the files below are not in the download zip):
    the game by its own quit and puts your saves back.
 
 Tick **I'll wear the headset (the whole run)** to run with the real headset instead of the pretend one.
+
+**Share... (optional):** after a tour, it shows you the whole report (your login, home folder, PC name and e-mail
+addresses are taken out) and opens it as a ready-filled GitHub issue: you send it yourself. It helps tune the packs.
 
 **A game with no pack:** type its name beside **Learn** and press it. The AI reads the game's notes and folders and
 drafts a pack, marking every line it had to guess; the draft shows in the Game list as a draft. Check the marked

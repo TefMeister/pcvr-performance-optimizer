@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.16";
+    public const string Version = "0.1.17";
     public static string TestDir;
 
     [STAThread]
@@ -58,7 +58,8 @@ class OptimizerUi : Form {
     readonly SkinLabel found = new SkinLabel();
     readonly List<string> headsetIds = new List<string>();
     readonly List<int[]> headsetRates = new List<int[]>();
-    readonly SkinButton start = new SkinButton(), stop = new SkinButton(), undo = new SkinButton(), learn = new SkinButton();
+    readonly SkinButton start = new SkinButton(), stop = new SkinButton(), undo = new SkinButton(), learn = new SkinButton(),
+                        share = new SkinButton();
     readonly TextBox learnName = new TextBox();
     readonly SkinCheckBox headset = new SkinCheckBox();
     readonly TextBox result = new TextBox();
@@ -92,6 +93,9 @@ class OptimizerUi : Form {
         Button(start, "Start", 712, Color.FromArgb(40, 120, 90));
         Button(stop, "Stop", 812, Color.FromArgb(140, 52, 52));
         Button(undo, "Undo", 912, Color.FromArgb(52, 58, 80));
+        // 0.1.17 (OPT-031, Tefa: "help improve the optimizer by sharing the logs with the developer"): opt-in; shows the
+        // exact report first, then opens a ready-filled GitHub issue the person sends themselves.
+        Button(share, "Share...", 1012, Color.FromArgb(40, 90, 130));
         // 0.1.3 (Workshop stranger test 2026-12-12): the box said "for the final lap", but a ticked run uses the real
         // headset for the WHOLE run (runner --headset); the words now say what it does.
         headset.Text = "I'll wear the headset (the whole run)"; headset.ForeColor = Text2; headset.AutoSize = true;
@@ -131,12 +135,14 @@ class OptimizerUi : Form {
         // 0.1.14 (F-391, stranger test): the line ends in "..." where the window does, the whole of it in its tip
         status.ForeColor = Text2; status.AutoSize = false; status.AutoEllipsis = true; status.Bounds = new Rectangle(20, 446, 1080, 22);
         status.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
-        Controls.AddRange(new Control[] { title, games, agents, target, headsetPick, found, learnName, learn, start, stop, undo, headset, rules, where, last, result, status });
+        Controls.AddRange(new Control[] { title, games, agents, target, headsetPick, found, learnName, learn, start, stop, undo, share, headset, rules, where, last, result, status });
 
         start.Click += (s, e) => StartRun();
         stop.Click += (s, e) => Background("stopping (the game closes by its own quit, the saves go back) ...", "--stop");
         undo.Click += (s, e) => Background("putting every file back ...", "--undo");
         learn.Click += (s, e) => StartLearn();
+        share.Click += (s, e) => ShareTour();
+        tip.SetToolTip(share, "Help improve PCVR Performance Optimizer: send this tour's result to the developer (you see it all first)");
         games.SelectedIndexChanged += (s, e) => { ShowLastTarget(); RefreshNow(); };
         timer.Interval = 1000;
         timer.Tick += (s, e) => {
@@ -309,6 +315,7 @@ class OptimizerUi : Form {
         Enable(start, idle && game != null && !active);
         Enable(stop, idle && game != null && active);
         Enable(undo, idle && game != null && !active);
+        Enable(share, idle && game != null && !active && res.Length > 0);
         headset.Enabled = !active;
         target.Enabled = !active;
         headsetPick.Enabled = !active;
@@ -369,6 +376,36 @@ class OptimizerUi : Form {
         RefreshNow();
     }
 
+    void ShareTour() {
+        string game = Game();
+        if (game == null) return;
+        int code;
+        string text = Py.Run("-m engine.cli share " + Py.Quote(game) + " --json", out code, 60000);
+        var d = code == 0 ? Json.Obj(Json.Parse(text.Trim())) : null;
+        if (d == null) { SetStatus("the report could not be made: " + text.Trim()); return; }
+        string body = Json.Str(Get(d, "body")), url = Json.Str(Get(d, "url"));
+        var f = new Form { Text = "Share this tour", ClientSize = new Size(980, 560), BackColor = Back, ForeColor = Text1,
+                           Font = Font, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false };
+        var say = new Label { Text = "This is everything that would be sent, word for word (your login, home folder, PC name and "
+                              + "e-mail addresses are already taken out). \"Open GitHub\" opens it as a ready-filled report in your "
+                              + "browser: you send it there yourself, with your GitHub account. Nothing is sent from here.",
+                              Bounds = new Rectangle(14, 10, 950, 44), ForeColor = Text2 };
+        var box = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Text = body.Replace("\n", "\r\n"),
+                                Bounds = new Rectangle(14, 58, 950, 444), BackColor = Color.FromArgb(20, 22, 30), ForeColor = Text1,
+                                Font = new Font("Consolas", 9f), BorderStyle = BorderStyle.FixedSingle };
+        var go = new Button { Text = "Open GitHub to send it", Bounds = new Rectangle(14, 512, 220, 34), DialogResult = DialogResult.OK,
+                              FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(40, 90, 130), ForeColor = Color.White };
+        var no = new Button { Text = "Cancel", Bounds = new Rectangle(246, 512, 120, 34), DialogResult = DialogResult.Cancel,
+                              FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(52, 58, 80), ForeColor = Color.White };
+        f.Controls.AddRange(new Control[] { say, box, go, no });
+        f.AcceptButton = go; f.CancelButton = no;
+        if (Program.TestDir != null) { SetStatus("share: the report was made (" + body.Length + " characters)"); return; }
+        if (f.ShowDialog(this) == DialogResult.OK) {
+            System.Diagnostics.Process.Start(url);
+            SetStatus("opened the report on GitHub: press Submit there to send it (thank you!)");
+        }
+    }
+
     void StartLearn() {
         string name = learnName.Text.Trim();
         // 0.1.14 (F-390): the hint is a box of its own, so the line at the bottom keeps what it said
@@ -420,6 +457,8 @@ class OptimizerUi : Form {
         sb.Append("],\"selected\":").Append(Json.Write(Game() ?? ""));
         sb.Append(",\"start_enabled\":").Append(start.Enabled ? "true" : "false");
         sb.Append(",\"stop_enabled\":").Append(stop.Enabled ? "true" : "false");
+        sb.Append(",\"share_enabled\":").Append(share.Enabled ? "true" : "false");
+        sb.Append(",\"share_hwnd\":").Append(share.Handle.ToInt64());
         sb.Append(",\"rules\":").Append(Json.Write(rules.Text));
         sb.Append(",\"headsets\":[");
         for (int i = 0; i < headsetIds.Count; i++) sb.Append(i > 0 ? "," : "").Append(Json.Write(headsetIds[i] ?? ""));

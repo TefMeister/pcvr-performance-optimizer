@@ -64,6 +64,7 @@ Check ($s.headset -eq "quest2" -and $s.found -match "Quest 2") "the headset foun
 Check (($s.headsets -join ",") -eq ",quest3,quest2,pimax-dream-air") "the Headset list: any headset, Quest 3, Quest 2, Pimax Dream Air (OPT-037)"
 Check (($s.targets -join ",") -eq "72,90,120") "the Target picker offers only the Quest 2's rates (OPT-002, OPT-037)"
 Check ($s.progress -match "holding 90 a second") "a run going says the target it holds (OPT-002)"
+Check (-not $s.share_enabled) "Share is greyed while there is no result to share (OPT-031)"
 Check ($s.rules -match "Pretend shadows never below 0" -and $s.rules -match "No screen effects") "the picked game's rules are shown (OPT-010)"
 
 # Stop, pressed by a posted message (BM_CLICK), never the real mouse

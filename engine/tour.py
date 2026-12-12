@@ -17,6 +17,7 @@ import time
 from engine import decide as D
 from engine import guard as GD
 from engine import knobs as K
+from engine import methods as MT
 from engine import read as R
 from engine import settings as C
 from engine import spots as SP
@@ -57,6 +58,16 @@ def _knobs(tour):
 
 # ---- starting --------------------------------------------------------------------------------------------------
 def begin(game, pack, build=None, headset=False, exe=None, target=None, profile=None):
+    pack = dict(pack)
+    if headset:                       # OPT-034: a headset run may compare the OpenXR runtimes on the same connection
+        rk = MT.runtime_knob()
+        if rk:
+            pack["settings"] = dict(pack.get("settings") or {})
+            pack["settings"]["knobs"] = list(pack["settings"].get("knobs") or []) + [rk]
+    return _begin(game, pack, build, headset, exe, target, profile)
+
+
+def _begin(game, pack, build=None, headset=False, exe=None, target=None, profile=None):
     """A new tour: finds the spots, reads every setting's start value, keeps the connector's cost for this build.
     The target: the refresh rate picked for this run (the window's picker), else the pack's, else 72."""
     SP.find(game, pack)
@@ -140,6 +151,8 @@ def _next(game, tour):
                        + r.get("why", "the raise did not hold")}
     if ph == "survey" and not tour["at"]:
         return _survey_next(tour)
+    if ph == "methods" and not tour["at"]:
+        return _methods_next(tour)
     if ph == "cost":
         return {"do": "connector_cost", "spot": tour["tuning_spot"],
                 "say": "measure the connector's own cost at the tuning spot (with it, then without it)"}
@@ -210,7 +223,61 @@ def _survey_next(tour):
                    f"{label}; it is put back right after, never left changed)"}
 
 
+def _method_knobs(tour):
+    return [k for k in tour["knobs"] if MT.is_method(k) and k["id"] in tour["levels"]]
+
+
 def _after_survey(tour):
+    """OPT-034: before tuning, every way the picture can be made is tried once at the tuning spot."""
+    mv = tour.setdefault("methods", {"todo": [], "cur": None, "results": {}, "skipped": {}, "chosen": {}})
+    spot = tour["tuning_spot"]
+    if spot is not None and _method_knobs(tour) and not mv.get("planned"):
+        mv["planned"] = True
+        for k in _method_knobs(tour):
+            here = k["steps"][tour["levels"][k["id"]]]
+            mv["results"][k["id"]] = {str(here): (tour["spots"][spot].get("last") or {}).get("summary")}
+            for st in k["steps"]:
+                why = MT.refused(k, st)
+                if why:
+                    mv["skipped"].setdefault(k["id"], {})[str(st)] = why
+                elif st != here:
+                    mv["todo"].append([k["id"], str(st)])
+        if mv["todo"]:
+            tour["phase"] = "methods"
+            return
+    _after_methods(tour)
+
+
+def _methods_next(tour):
+    mv = tour["methods"]
+    if mv["cur"] is None and mv["todo"]:
+        kid, st = mv["todo"].pop(0)
+        mv["cur"] = {"knob": kid, "step": st, "stage": "set"}
+    if mv["cur"] is not None:
+        k = _knobs(tour)[mv["cur"]["knob"]]
+        st = mv["cur"]["step"]
+        return {"do": "set", "knob": k["id"], "to": st, "live": False, "dir": "method",
+                "say": f"try another way the picture is made: {k['label']}: {MT.label(k, st)} (one start, measured at "
+                       f"the tuning spot; the fastest way that passes the stepping guard is kept)"}
+    # every way tried: keep the fastest one the stepping guard passes
+    for kid, res in mv["results"].items():
+        k = _knobs(tour)[kid]
+        start = k["steps"][tour["start"][kid]]
+        base = res.get(str(start)) or {}
+        ok = {st: s for st, s in res.items() if s and not GD.stepped({"summary": base}, {"summary": s})[0]}
+        if not ok:
+            continue
+        best = min(ok, key=lambda st: (ok[st].get("late_pct", 99), -ok[st].get("low1_fps", 0), st != str(start)))
+        mv["chosen"][kid] = best
+        bi = [str(s) for s in k["steps"]].index(best)
+        if bi != tour["levels"][kid]:
+            tour["revert"] = {"knob": kid, "to": bi, "why": f"the fastest way: {MT.label(k, best)}"}
+    mv["done"] = True
+    _after_methods(tour)
+    return None
+
+
+def _after_methods(tour):
     spot = tour["tuning_spot"]
     if spot is None:
         tour["phase"] = "applying"
@@ -240,7 +307,7 @@ def _tune(game, tour):
         _enter_final(tour)
         return None
     knobs = [k for k in tour["knobs"] if k["id"] in tour["levels"] and not k.get("report_only")
-             and not GD.never_lever(k)]
+             and not GD.never_lever(k) and not MT.is_method(k)]
     live = [k for k in knobs if K.live_ok(k)]
     rest = [k for k in knobs if not K.live_ok(k)]
     v = tour["tune_verdict"]
@@ -323,6 +390,14 @@ def measured(game, rows, gpu):
         save(game, tour)
         return v
     tour["short_tries"] = 0
+    if ph == "methods" and (tour.get("methods") or {}).get("cur"):
+        mc = tour["methods"]["cur"]
+        tour["methods"]["results"].setdefault(mc["knob"], {})[mc["step"]] = summary
+        tour["changes"][-1].update(_numbers(e.get("last"), rec, sid))
+        tour["methods"]["cur"] = None
+        tour["at"], tour["step"] = None, "reach"
+        save(game, tour)
+        return v
     if ph == "survey" and (tour.get("survey") or {}).get("cur"):
         cur = tour["survey"]["cur"]
         k = _knobs(tour)[cur["knob"]]
@@ -472,6 +547,13 @@ def _leave(tour, why):
         tour["lap_done"].append(sid)
     if tour["phase"] == "tuning" and sid == tour["tuning_spot"]:
         tour["phase"], tour["stop_why"] = "stopped", f"the tuning spot {why}"
+    mc = (tour.get("methods") or {}).get("cur")
+    if tour["phase"] == "methods" and mc:
+        if tour["spots"][sid].get("first"):
+            tour["spots"][sid]["status"] = "done"      # one way failed there: the place itself stays
+        tour["methods"]["results"].setdefault(mc["knob"], {})[mc["step"]] = None
+        tour["methods"].setdefault("failed", {}).setdefault(mc["knob"], {})[mc["step"]] = why
+        tour["methods"]["cur"] = None
     cur = (tour.get("survey") or {}).get("cur")
     if tour["phase"] == "survey" and cur:
         if tour["spots"][sid].get("first"):
@@ -495,6 +577,13 @@ def changed(game, knob_id, to):
         tour["changes"].append({"knob": knob_id, "from": frm, "to": i, "dir": "back"})
         if not K.live_ok(k):
             tour["need_restart"] = True
+        save(game, tour)
+        return
+    mc = (tour.get("methods") or {}).get("cur")
+    if tour["phase"] == "methods" and mc and mc["knob"] == knob_id and mc["stage"] == "set":
+        mc["stage"] = "measure"
+        tour["changes"].append({"knob": knob_id, "from": frm, "to": i, "dir": "method"})
+        tour["at"], tour["step"], tour["need_restart"] = tour["tuning_spot"], "reach", True
         save(game, tour)
         return
     cur = (tour.get("survey") or {}).get("cur")

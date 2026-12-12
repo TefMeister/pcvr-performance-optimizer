@@ -40,6 +40,10 @@ def apply(game):
         if k.get("report_only"):
             lines.append(f"{k['label']}: measured only, left as it was (you decide: the result says what it costs)")
             continue
+        if k.get("kind") == "launch_choice":
+            lines.append(f"{k['label']}: {_value(k, i)} was the fastest; The Optimizer never changes your PC's VR "
+                         "runtime: choose it in your own VR software to keep it")
+            continue
         if k.get("keep") is None:
             lines.append(f"{k['label']}: {_value(k, i)} holds only while you re-apply it (the game forgets it at its "
                          f"next start)")
@@ -128,6 +132,7 @@ def result(game):
         why = GD.never_lever(k)
         if why:
             lines.append(f"  {k['label']}: never changed: {why}")
+    lines += methods_lines(tour)
     lines += survey_lines(tour)
     cpu = [sid for sid in tour.get("processor") or [] if tour["spots"].get(sid, {}).get("last")]
     if cpu:
@@ -253,6 +258,28 @@ def headset_lines(tour):
         if pid and other and other != pid:
             out.append(f"  ! the run saw a {H.get(other)['label']}, not the {H.get(pid)['label']} picked: these "
                        f"settings are for what was worn")
+    return out
+
+
+def methods_lines(tour):
+    """OPT-034: every way the picture was made at the tuning spot, with its numbers, and the one kept."""
+    from engine import methods as MT
+    mv = tour.get("methods") or {}
+    if not mv.get("results"):
+        return []
+    knobs = {k["id"]: k for k in tour["knobs"]}
+    spot = (tour["spots"].get(tour.get("tuning_spot") or "", {}) or {}).get("label") or tour.get("tuning_spot")
+    out = ["", f"THE WAYS THE PICTURE WAS MADE (each tried once at {spot})"]
+    for kid, res in mv["results"].items():
+        k = knobs.get(kid, {"label": kid})
+        out.append(f"  {k['label']}:")
+        for st, s in res.items():
+            mark = "  <- KEPT (the fastest that passes the stepping guard)" if mv.get("chosen", {}).get(kid) == st else ""
+            why = (mv.get("failed") or {}).get(kid, {}).get(st)
+            out.append(f"    {MT.label(k, st)}: " + (_nums(s) + (f", uneven {s.get('uneven_pct', 0):g}%" if s else "")
+                                                      if s else f"not measured ({why or 'too few frames'})") + mark)
+        for st, why in (mv.get("skipped") or {}).get(kid, {}).items():
+            out.append(f"    {MT.label(k, st)}: never tried: {why}")
     return out
 
 

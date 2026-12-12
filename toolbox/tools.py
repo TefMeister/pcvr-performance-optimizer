@@ -49,8 +49,9 @@ class Box:
             return None
 
     def _knob(self, kid):
-        for k in (self.pack.get("settings") or {}).get("knobs", []):
-            if k["id"] == kid:
+        tour = self._tour() or {}
+        for k in list((self.pack.get("settings") or {}).get("knobs", [])) + list(tour.get("knobs") or []):
+            if k["id"] == kid:                  # the tour's own too (the runtime choice a headset run adds)
                 return k
         raise Refused(f"there is no setting '{kid}' in this game's pack")
 
@@ -164,8 +165,13 @@ class Box:
             from engine import headsets as H
             tgt = (t or {}).get("target") or self.target or C.DEFAULT_TARGET_FPS
             G.log(self.game, "launch: " + H.sim_apply(self.game, self.profile, tgt))
+        extra = {}                              # OPT-034: a launch choice (the OpenXR runtime) goes to this start only
+        for k in (t or {}).get("knobs") or []:
+            i = (t.get("levels") or {}).get(k["id"])
+            if k.get("kind") == "launch_choice" and i is not None:
+                extra[k["env"]] = k["values"][str(k["steps"][i])]
         try:
-            G.launch(self.pack, where, headset)
+            G.launch(self.pack, where, headset, extra)
         except RuntimeError as e:
             raise Refused(str(e))
         up = G.wait_running(self.pack, True, C.LAUNCH_WAIT_S)

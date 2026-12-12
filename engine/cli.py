@@ -23,6 +23,7 @@ the same day, without the part that changed settings while playing (Tefa: "pleas
     python -m engine.cli undo <game>                 every changed file back as it was before the first change
     python -m engine.cli saves keep <pack> "<name>" [--from <file>]
                                                      keep a save under a name (a pack with named saves; game closed)
+    python -m engine.cli share <pack> [--url|--json] the newest tour as a shareable report (scrubbed), and its GitHub address
     python -m engine.cli headsets [--json]          the headset profiles, and the headset found on this PC
     python -m engine.cli saves list <pack>           the named saves (each one is a spot the tour visits)
 
@@ -499,6 +500,23 @@ def main(argv):
     simple = {"readers": cmd_readers, "profiles": cmd_profiles}
     if cmd in simple:
         return simple[cmd]()
+    if cmd == "share":
+        from engine import share as SH
+        if not rest:
+            C.say("usage: python -m engine.cli share <pack> [--url | --json]")
+            return 2
+        try:
+            title, body = SH.report(C.slug(rest[0]))
+        except SystemExit as e:
+            C.say(str(e))
+            return 1
+        if "--json" in rest:
+            print(json.dumps({"title": title, "body": body, "url": SH.url(title, body)}))
+        elif "--url" in rest:
+            print(SH.url(title, body))
+        else:
+            C.say(title, "", body)
+        return 0
     if cmd == "headsets":
         from engine import headsets as H
         found = H.detect()

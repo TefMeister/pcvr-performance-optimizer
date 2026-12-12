@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.17 (being built), 2026-12-12: the Share button and the ways the picture is made (OPT-031, OPT-034)
+
+- **Share...** (Tefa: "help improve the optimizer by sharing the logs with the developer"): opt-in. It shows the exact
+  report first (the result, the costs table, the headset, the PC's parts; the login, home folder, PC name and e-mail
+  addresses taken out), then opens a ready-filled GitHub issue that the person sends themselves. Nothing is sent from
+  the app. `tools/collect_reports.py` (the Keeper round) puts each report on Gold Digger's `optimizer-shared` shelf for
+  its game, thanks the sender and closes it.
+- **The ways the picture is made** (Tefa: "different renderer options or methods the picture is drawn ... try steam vr
+  or openxr"): a `method` setting (one way among several, each a set of file settings, such as a VR mod's rendering
+  methods) and a `launch_choice` (a value for the start only). Before tuning, every way is tried once at the tuning
+  spot and the fastest one the stepping guard passes is kept; ways that add eye lag or jitter are never tried. A run
+  in the real headset compares the OpenXR runtimes on the same connection (the active one and SteamVR); the runtime is
+  only given to the game's start, never changed on the PC, and the result says which was fastest. The result lists
+  every way with its numbers.
+- New: the PC's parts in plain words (`engine/pcinfo.py`). Tests: `tests/share_test.py`, `tests/methods_test.py`.
+
 ## 0.1.16 (being built), 2026-12-12: a new name: PCVR Performance Optimizer (formerly The Optimizer)
 
 - Tefa: "we need a more fitting name for what this app does, The Optimizer is too broad"; picked: "PCVR Performance

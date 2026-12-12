@@ -152,8 +152,8 @@ def load_profile(name):
 
 
 KINDS = ("ini", "json", "console_script", "ask", "gsa_option", "live_cvar", "toml", "env_script", "bridge_value",
-         "mo2_mod")
-NO_FILE_KINDS = ("ask", "live_cvar", "bridge_value")   # a menu setting, or a value that lives only in the running game
+         "mo2_mod", "method", "launch_choice")
+NO_FILE_KINDS = ("ask", "live_cvar", "bridge_value", "method", "launch_choice")   # a menu setting, or a value that lives only in the running game
 
 
 def check_profile(p):
@@ -178,6 +178,18 @@ def check_profile(p):
             out.append(f"{kid}: a {k.get('kind')} setting needs its file")
         if k.get("kind") == "bridge_value" and k.get("live") != "game_bridge":
             out.append(f"{kid}: a bridge_value setting is read and changed through the Game Bridge (live: game_bridge)")
+        if k.get("kind") == "method":
+            ms = k.get("methods") or {}
+            if set(map(str, steps)) != set(ms):
+                out.append(f"{kid}: every way (step) needs its entry in methods, and nothing more")
+            for st, m in ms.items():
+                for s in m.get("set") or []:
+                    if s.get("kind") not in KINDS or s.get("kind") in NO_FILE_KINDS or not s.get("file") or "value" not in s:
+                        out.append(f"{kid}: way '{st}': each part says its kind, file, key and value")
+                if not m.get("set"):
+                    out.append(f"{kid}: way '{st}' changes nothing (its set is empty)")
+        if k.get("kind") == "launch_choice" and (not k.get("env") or set(map(str, steps)) != set(k.get("values") or {})):
+            out.append(f"{kid}: a launch choice names its variable (env) and a value for every step")
         if k.get("kind") == "mo2_mod" and [str(s) for s in steps] != ["off", "on"]:
             out.append(f"{kid}: a mod's steps are [\"off\", \"on\"]")
         if k.get("keys"):

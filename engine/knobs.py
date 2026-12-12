@@ -21,6 +21,9 @@ Kinds of setting (a profile's "kind"):
 A knob with "report_only": true is never tuned and never applied: the tour measures the game without it at its worst
 spots (one test each, then puts it back) and the result says what it costs there; the person decides (Tefa
 2026-12-12, Fallout's HD packs: "it reports, Tefa decides").
+  method          one way among several the picture is made: each step's "set" is a list of sub-settings of the file
+                  kinds above (engine/methods.py)
+  launch_choice   a value given to the game's start only (the OpenXR runtime): never written to a file
 toml and env_script may set several keys with one step: "keys": ["draw_resolution_scale_x", "draw_resolution_scale_y"]
 and steps such as "2,3" (one value per key, in order).
 A knob with "live": "uevr_http" is read from, and may be sent to, the running game through the UEVR connector's local
@@ -84,8 +87,28 @@ def _read(path):
         return None
 
 
+def _subs(knob, step):
+    """A method step's sub-settings, each a knob of its own kind with the one value as its only step."""
+    out = []
+    for i, s in enumerate(((knob.get("methods") or {}).get(str(step)) or {}).get("set") or []):
+        sk = dict(s)
+        sk.setdefault("id", f"{knob['id']}.{i}")
+        sk.setdefault("label", knob["label"])
+        sk["steps"] = [str(s["value"]), str(s["value"])]
+        out.append(sk)
+    return out
+
+
 def get_value(knob, game):
     kind = knob["kind"]
+    if kind == "launch_choice":
+        return None
+    if kind == "method":                   # the way whose every sub-setting matches the files now
+        for step in knob["steps"]:
+            subs = _subs(knob, step)
+            if subs and all(str(get_value(s, game)) == str(s["steps"][0]) for s in subs):
+                return str(step)
+        return None
     if kind == "ask":
         return game.get("asked", {}).get(knob["id"])
     if kind in ("live_cvar", "bridge_value"):
@@ -433,6 +456,15 @@ def _json_value(v):
 def set_value(knob, value, game, game_name):
     """Write one step. Returns (changed_file_or_None, a line for the person when the menu must do it)."""
     kind = knob["kind"]
+    if kind == "launch_choice":
+        return None, None                  # given to the next start only (toolbox/game.py's launch)
+    if kind == "method":
+        if str(value) not in [str(s) for s in knob["steps"]]:
+            raise SystemExit(f"optimizer: {knob['label']}: there is no way '{value}'")
+        last = None
+        for s in _subs(knob, value):
+            last, _ = set_value(s, s["steps"][0], game, game_name)
+        return last, None
     if kind in ("live_cvar", "bridge_value"):
         return None, None             # nothing on disk: it is sent live (when safe) by the caller
     if kind == "ask":

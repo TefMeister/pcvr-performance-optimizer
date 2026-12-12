@@ -130,7 +130,7 @@ def console(game, line, pack=None):
 
 
 # ---- launch and quit -------------------------------------------------------------------------------------------
-def launch(pack, where, headset=False):
+def launch(pack, where, headset=False, extra_env=None):
     la = pack.get("launch") or {}
     args = list(la.get("args_headset" if headset else "args") or [])
     cmd = ([sys.executable, where] if where.lower().endswith(".py") else [where]) + args
@@ -145,6 +145,7 @@ def launch(pack, where, headset=False):
             env[k] = _x(str(v))
     spot_env = launch_env(pack)
     env.update(spot_env)
+    env.update({k: str(v) for k, v in (extra_env or {}).items()})
     if la.get("vrbench"):
         ok, said = vrbench("start", pack)
         log(pack["name"], f"launch: VR Bench on for the game first: {said}")
