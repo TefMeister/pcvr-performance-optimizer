@@ -1,6 +1,6 @@
 # The Optimizer
 
-> 🔧 **0.1.3, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.4, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
@@ -28,23 +28,34 @@ protects your PC is inside those tools: they refuse what is not allowed.
 
 ## What it needs
 
-- **Windows**, your own copy of the game, a **PC VR headset over OpenXR**. The frame meter is 64-bit only.
+> ⚠️ **Right now nobody outside our own PCs can run a tour.** The only game pack, Silent Hill 2, needs our own Silent
+> Hill 2 VR launcher, which is not released yet (see "Where it looks" below). You can install the app and look
+> around; a tour needs a game whose pack finds it.
+
+- **Windows** (64-bit) and your own copy of the game. The frame meter only measures 64-bit games; nothing to set up
+  for it.
+- **The game's VR mod and its live connector, working on their own first**, and Steam running. For Silent Hill 2:
+  our Silent Hill 2 VR launcher (it brings UEVR with it) and [UEVR-MCP](https://github.com/elliotttate/uevr-mcp).
+- **A PC VR headset over OpenXR, but only if you want to wear it.** A tour normally runs on the pretend headset
+  below, with nobody wearing anything; tick the headset box to use your real one for the whole run.
 - **Python 3.12 or newer, on PATH** (when installing it from python.org, tick "Add python.exe to PATH"; nothing else
   to install for it: The Optimizer uses only what comes with Python).
 - **The pretend headset**, [OpenXR Simulator](https://github.com/elliotttate/OpenXR-Simulator), for runs with nobody in
-  the headset (the normal case). Lanes installs it for you; without Lanes, follow its README.
-- **An AI agent that can use MCP tools.** Tested only with [Claude Code](https://claude.com/claude-code). ⚠️ The AI's
-  run uses **your own AI account**, and a full tour costs tokens like any long job. See **Which AI can run it** below.
-- **A game pack** for the game: one folder in `packs/` saying how to launch it, how to quit it, where its settings
-  live and how to reach its spots. The first pack is **Silent Hill 2** (the remake, in UEVR).
+  the headset (the normal case). Install it by its own README. (If you use
+  [Lanes](https://github.com/TefMeister/lanes-plugin), our collection of flat-to-VR modding tools for Claude Code, it
+  installs this for you; Lanes is not needed for The Optimizer.)
+- **An AI agent that can use MCP tools.** Tested only with [Claude Code](https://claude.com/claude-code), which must be
+  installed on this PC and signed in before you press Start. ⚠️ The AI's run uses **your own AI account**, and a full tour costs tokens like any long job. See **Which AI can run it** below.
+- **A game pack** for the game: one folder in `packs` (in the installed app, `%LOCALAPPDATA%\Programs\TheOptimizer\packs`)
+  saying how to launch it, how to quit it, where its settings live and how to reach its spots. The first pack is **Silent Hill 2** (the remake, in UEVR).
 
 ### Where it looks
 
 A game shows in the list only when its pack finds the game on this PC. The Silent Hill 2 pack looks for:
 
 - the game in one of your Steam libraries, in its usual folder `SILENT HILL 2`;
-- the Silent Hill 2 VR launcher `SH2VR.exe` in `%LOCALAPPDATA%\Programs\SH2VR` (two other folders it names are our
-  own build folders and can be ignored). That launcher comes from our
+- the Silent Hill 2 VR launcher `SH2VR.exe` in `%LOCALAPPDATA%\Programs\SH2VR` (its `pack.json` also names two `D:\`
+  folders: those are our own build folders, and you can ignore them). That launcher comes from our
   [Silent Hill 2 VR project](https://github.com/TefMeister/silent-hill-2-remake-vr); it is not released yet, so for
   now this pack mostly shows how a pack is made.
 

@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.3";
+    public const string Version = "0.1.4";
     public static string TestDir;
 
     [STAThread]
@@ -124,7 +124,8 @@ class OptimizerUi : Form {
         var notHere = new List<string>();   // 0.1.3: packs whose game is not on this PC, named in the status line
         foreach (var r in rows) {
             var o = Json.Obj(r);
-            if (o != null && !Json.Bool(o["installed"])) notHere.Add(Json.Str(o["label"]));
+            // 0.1.4: the short name (before " (") keeps the line inside the 170 characters the status line shows
+            if (o != null && !Json.Bool(o["installed"])) { string l = Json.Str(o["label"]); int cut = l.IndexOf(" ("); notHere.Add(cut > 0 ? l.Substring(0, cut) : l); }
             if (o == null || !Json.Bool(o["installed"])) continue;
             names.Add(Json.Str(o["name"]));
             games.Items.Add(Json.Str(o["label"]) + (Json.Bool(o["complete"]) ? "" : "  (its pack is incomplete)"));
@@ -136,8 +137,8 @@ class OptimizerUi : Form {
         // 0.1.3 (Workshop stranger test 2026-12-12): with the Silent Hill 2 pack shipped but the game not installed, the
         // old line said "no game here has a pack yet": the game was missing, not the pack.
         else if (notHere.Count > 0)
-            SetStatus("no game to tune on this PC: there is a pack for " + string.Join(", ", notHere.ToArray()) +
-                      ", but that game (or its VR mod) was not found here; the README's \"Where it looks\" says where it must be");
+            // 0.1.4 (Workshop re-test 2026-12-12): the 0.1.3 line was cut off before it said where to look
+            SetStatus(string.Join(", ", notHere.ToArray()) + " has a pack, but the game or its VR mod is not on this PC (README: \"Where it looks\")");
         else SetStatus("no game here has a pack yet: a game pack says how to launch, quit and tune a game");
         RefreshNow();
     }

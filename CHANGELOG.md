@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4 (being built), 2026-12-12: from the stranger re-test of 0.1.3 (the Workshop PC)
+
+- The "no game" line is short enough to be shown whole (0.1.3's was cut off before it said where to look).
+- README, "What it needs": says at the top that a tour cannot run outside our PCs yet (the only pack needs our
+  unreleased Silent Hill 2 VR launcher); the VR mod, its connector and Steam listed; the real headset only if you want
+  to wear it; Claude Code installed and signed in; what Lanes is (not needed); where `packs` is; the frame meter needs
+  nothing from you.
+
 ## 0.1.3 (being built), 2026-12-12: fixes from the first stranger install (the Workshop PC, a fresh user)
 
 - `install.ps1` started by "Run with PowerShell" waits for Enter at the end, so its last line (installed, or why not)
