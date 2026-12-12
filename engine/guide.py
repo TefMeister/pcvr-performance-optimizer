@@ -1,4 +1,4 @@
-"""guide.py - guided mode's prompt exchange (OPT-060, Tefa 2026-12-12: "only user at the controls, no robot ... user
+"""guide.py - guided mode's prompt exchange (OPT-070, Tefa 2026-12-12: "only user at the controls, no robot ... user
 then follows instructions like - start game and get into level, then press button "DONE" ... asks the user to close
 the game - when closed press "CLOSED" and so on, walk the user through every step").
 

@@ -493,7 +493,7 @@ def left(game):
 
 
 def skipped(game):
-    """Guided mode (OPT-060): the person pressed "Skip this place"; the tour leaves it out and goes on."""
+    """Guided mode (OPT-070): the person pressed "Skip this place"; the tour leaves it out and goes on."""
     tour = load(game)
     tour["here"] = None
     e = _entry(tour, tour["at"])

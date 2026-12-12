@@ -1,4 +1,4 @@
-"""guide_test.py - guided mode's prompt exchange (OPT-060, engine/guide.py): a prompt and its answer pass through two
+"""guide_test.py - guided mode's prompt exchange (OPT-070, engine/guide.py): a prompt and its answer pass through two
 files; an answer to another prompt is ignored; a refused DONE / CLOSED rewrites the prompt's why line and keeps waiting;
 Stop ends the wait; DONE needs fresh frames from the game, CLOSED needs the game gone. Exit 0 = pass."""
 import json

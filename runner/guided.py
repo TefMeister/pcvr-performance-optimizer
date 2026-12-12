@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""guided.py - PCVR Performance Optimizer's guided mode: the person at the controls (OPT-060, Tefa 2026-12-12: "only
+"""guided.py - PCVR Performance Optimizer's guided mode: the person at the controls (OPT-070, Tefa 2026-12-12: "only
 user at the controls, no robot or o-matic. optimizer must stay on top all the time, user then follows instructions
 like - start game and get into level, then press button "DONE" and app goes through the settings, then asks the user
 to close the game - when closed press "CLOSED" and so on, walk the user through every step").
@@ -32,6 +32,7 @@ CLOSE = "Close the game. Press CLOSED when it is closed."
 SETTLE = "Stand still and don't touch anything: letting the frame rate settle."
 MEASURE = "Stand still and don't touch anything: measuring, {s:.0f} s."
 DONE_ALL = "All done: the result is in the window. The game is yours again."
+HERE_LABEL = "where you are"          # the one place of a game with no named places (struck again at the end)
 
 
 class Guided:
@@ -44,6 +45,7 @@ class Guided:
         self.logf = open(os.path.join(d, "guided.log"), "a", encoding="utf-8")
         self.log(f"==== {time.strftime('%Y-%m-%d %H:%M:%S')} guided run of {pack_name}")
         self.first = True
+        self.here = None
 
     def log(self, text):
         self.logf.write(text + "\n")
@@ -87,7 +89,7 @@ class Guided:
         """True = standing at the place; 'skip' = skip it; None = stopped."""
         tour = T.load(self.game)
         place = (SP.get(self.game, tour.get("at")) or {}).get("label") if tour.get("at") else None
-        line = START.format(place=place) if place else START_ANY
+        line = START.format(place=place) if place and place != HERE_LABEL else START_ANY
         b = self.prompt(line, ["DONE", "Skip this place"],
                         lambda b: None if b == "Skip this place" else GD.frames_fresh(self.box.exe))
         if b is None:
@@ -123,6 +125,9 @@ class Guided:
         if not res.get("ok"):
             return self.end(1, res.get("say", "not ready"))
         res, _ = self.call("spots_find")
+        if not res.get("spots"):                 # no named places: tuned wherever the person stands
+            self.here = SP.add(self.game, HERE_LABEL, "here", None)
+            res, _ = self.call("spots_find")
         if not res.get("spots"):
             return self.end(1, "no place to measure")
         for _ in range(MAX_STEPS):
@@ -192,6 +197,8 @@ def main(argv):
     try:
         return g.run()
     finally:
+        if g.here:
+            SP.strike(g.game, g.here)            # a later robot or AI run never tries to "reach" it
         try:
             os.remove(run_file)
         except OSError:

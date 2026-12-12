@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.21, 2026-12-12: guided mode, you at the controls (OPT-070)
+
+- No AI now means **you at the controls** (Tefa: "only user at the controls, no robot or o-matic"). The window stays on
+  top and walks you through every step in one line with one button: start the game and go to the place, **DONE**
+  (counted once the game draws to the headset); stand still while it measures (30 s); close the game, **CLOSED**
+  (counted once it has gone); **Skip this place**. It never starts, closes or drives the game, never touches a save.
+- A game with no named places is tuned wherever you stand.
+- The first step says roughly how many game starts the run needs.
+- Stop in a guided run leaves your game running; with the game closed, Undo puts every file back.
+- Every game with a pack runs without AI now (the robot's menu scripts are no longer needed).
+- Tests: `tests/guide_test.py`, `tests/guided_test.py`, guided checks in `tests/app_test.ps1`; the window test now
+  needs a freshly built program.
+
 ## 0.1.20, 2026-12-12: before / during / after videos (OPT-056)
 
 - A video panel: the frame rate, the slowest frame, late frames, the target, the headset, the picture size the game

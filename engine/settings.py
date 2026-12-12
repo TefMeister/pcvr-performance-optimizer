@@ -59,7 +59,7 @@ SURVEY_KEEP_MS = 0.5             # costing less than this a frame at a spot: "co
 SURVEY_BIG_MS = 2.0              # costing more than this a frame: "costs a lot here"
 
 
-GUIDED_MEASURE_S = float(os.environ.get("OPTIMIZER_GUIDED_MEASURE_S") or 30)   # guided mode (OPT-060): the person stands still while the meter measures this long
+GUIDED_MEASURE_S = float(os.environ.get("OPTIMIZER_GUIDED_MEASURE_S") or 30)   # guided mode (OPT-070): the person stands still while the meter measures this long
 GUIDE_POLL_S = 0.5             # how often a guided step looks for the window's button press
 
 

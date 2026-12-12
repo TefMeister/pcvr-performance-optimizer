@@ -319,7 +319,7 @@ class Box:
         return {"say": f"steady after {time.time() - t0:.0f} s"}
 
     def look_and_measure(self, still=False):
-        """still (guided mode, OPT-060): the person stands still while the meter measures GUIDED_MEASURE_S; no
+        """still (guided mode, OPT-070): the person stands still while the meter measures GUIDED_MEASURE_S; no
         look-around (the person is at the controls)."""
         tour = T.load(self.game)
         if not self._running():

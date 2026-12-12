@@ -3,6 +3,10 @@
 You are an AI agent and someone wants you to run PCVR Performance Optimizer, or to learn how. This page is written for you. The
 README is written for the person.
 
+
+**Guided mode is for people, not agents.** The window's "No AI (you at the controls)" runs `runner/guided.py`, which
+walks a person through the steps; an agent drives the toolbox as described below.
+
 ## What PCVR Performance Optimizer is
 
 A Windows app that finds the best-looking settings a PC VR game can hold at the headset's frame rate (72, 80, 90,

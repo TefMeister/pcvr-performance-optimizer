@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.20";
+    public const string Version = "0.1.21";
     public static string TestDir;
 
     [STAThread]
@@ -65,7 +65,7 @@ class OptimizerUi : Form {
     readonly SkinButton start = new SkinButton(), stop = new SkinButton(), undo = new SkinButton(), learn = new SkinButton(),
                         share = new SkinButton();
     readonly TextBox learnName = new TextBox();
-    // 0.1.21 (OPT-060, Tefa 2026-12-12: "only user at the controls ... optimizer must stay on top all the time, user then
+    // 0.1.21 (OPT-070, Tefa 2026-12-12: "only user at the controls ... optimizer must stay on top all the time, user then
     // follows instructions ... press button "DONE" ... press "CLOSED" and so on"): the guided run's step buttons; their
     // words come from the step (guide.json); a press is written to guide-answer.json for the runner to check.
     readonly SkinButton guide1 = new SkinButton(), guide2 = new SkinButton();
@@ -318,7 +318,7 @@ class OptimizerUi : Form {
         if (rules.Text != shown) { rules.Text = shown; tip.SetToolTip(rules, shown.Replace("  ·  ", "\n")); }
     }
 
-    // ---- guided mode (OPT-060) ---------------------------------------------------------------------------------------
+    // ---- guided mode (OPT-070) ---------------------------------------------------------------------------------------
     static Dictionary<string, object> ReadGuide(string game) {
         try { return Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(Program.BaseDir(), game, "guide.json")))); }
         catch (Exception) { return null; }
@@ -382,7 +382,8 @@ class OptimizerUi : Form {
             if (doing.Length > 0) line += "   " + doing;
             lastLine = Json.Str(Get(p, "last"));
             if (active && !agentAlive) lastLine = "No AI is running this now (it was cut off): Stop closes the game by its own quit and puts everything back.";
-        } else if (game != null) line = "ready: press Start and walk away; the AI does the rest";
+        } else if (game != null) line = NoAi() ? "ready: press Start, then follow the line here (you stay at the controls)"
+                                                : "ready: press Start and walk away; the AI does the rest";
         else if (noGame) line = "No game to tune on this PC yet: the line at the bottom says why" + (Standalone ? "" : " (or Learn a new game's pack)");
         if (!ShowGuide(game, agentAlive)) {
             if (where.Text != line) where.Text = line;

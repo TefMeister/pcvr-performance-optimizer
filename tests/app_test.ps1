@@ -96,10 +96,10 @@ Check ($s2.games -contains "pretend") "the Standalone download lists a game whos
 [Post]::PostMessage([IntPtr][long]$s2.main_hwnd, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 $p2.WaitForExit(10000) | Out-Null
 Check ($s.agents -eq 3) "the AI-assisted window offers Claude Code, No AI and other agents (OPT-050)"
-Check ($s2.run_choice -eq "You at the controls (no AI)") "the Standalone window says the person is at the controls (OPT-060)"
-Check ($s.no_ai_choice -eq "No AI (you at the controls)") "the AI-assisted window's no-AI choice says the person is at the controls (OPT-060)"
+Check ($s2.run_choice -eq "You at the controls (no AI)") "the Standalone window says the person is at the controls (OPT-070)"
+Check ($s.no_ai_choice -eq "No AI (you at the controls)") "the AI-assisted window's no-AI choice says the person is at the controls (OPT-070)"
 
-# guided mode (OPT-060): a guided run going, its step in guide.json: the step line, its buttons, the window on top;
+# guided mode (OPT-070): a guided run going, its step in guide.json: the step line, its buttons, the window on top;
 # a button press is written as the answer; no step: not on top
 $t3 = Join-Path $t "guided"; New-Item -ItemType Directory -Force "$t3\optimizer\pretend\agent" | Out-Null
 '{"id": "t1", "line": "Start the game and go to the church.", "why": "about 3 game starts for this game", "buttons": ["DONE", "Skip this place"], "since": 0}' |

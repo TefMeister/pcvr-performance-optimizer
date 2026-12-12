@@ -8,7 +8,7 @@ While it "runs" it:
     enough frames: heavy (one frame in ten late) while r.Pretend.Heavy is 1, smooth when it is 0;
   - logs every command it was sent to <home>/pretend-commands.log;
   - with OPTIMIZER_PRETEND_LIVE=1, also keeps the meter's live reading (<meter>/pretend_game.live.json, as the real
-    meter does), so guided mode's DONE check sees the game drawing (OPT-060).
+    meter does), so guided mode's DONE check sees the game drawing (OPT-070).
 It quits only when told to through its connector: there is no other way out (the toolbox must never kill it).
 """
 import json

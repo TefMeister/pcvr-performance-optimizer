@@ -275,7 +275,7 @@ def run(pack_name, agent, headset, target=None, profile=None):
 
 
 def stop_guided(pack_name):
-    """Stop in guided mode (OPT-060): the person's game is theirs, never closed by the app. The step is cleared and the
+    """Stop in guided mode (OPT-070): the person's game is theirs, never closed by the app. The step is cleared and the
     tour marked stopped; every file is put back now if the game is closed, else after the person closes it (Undo)."""
     from engine import finish as F
     from engine import guide as GD
@@ -300,7 +300,7 @@ def stop_guided(pack_name):
 
 def stop(pack_name):
     """The Stop button: the agent is ended first (it is our own helper, not the game), then the toolbox's own stop
-    quits the game by its own quit and puts every save back. A guided run (OPT-060) never closes the game."""
+    quits the game by its own quit and puts every save back. A guided run (OPT-070) never closes the game."""
     guided = False
     try:
         with open(_run_file(pack_name), encoding="utf-8") as f:

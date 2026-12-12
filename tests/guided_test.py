@@ -1,4 +1,4 @@
-"""guided_test.py - guided mode end to end (OPT-060): runner/guided.py walks a person through the whole tour of the
+"""guided_test.py - guided mode end to end (OPT-070): runner/guided.py walks a person through the whole tour of the
 pretend game. The test plays the person: it reads each prompt (guide.json), starts and closes the pretend game itself,
 and presses the window's buttons (guide-answer.json). It checks DONE is refused before the game draws, CLOSED is
 refused while the game still runs, the tour ends done with its result, the saves are untouched, nothing was killed, and
@@ -128,6 +128,10 @@ def one_run(mode):
     import dry_run
     t = tempfile.mkdtemp(prefix="optimizer-guided-")
     env, before = dry_run.prepare(t)
+    if mode == "no_places":                    # a game with no named places: tuned wherever the person stands
+        for n in os.listdir(env["OPTIMIZER_PRETEND_SAVES"]):
+            os.remove(os.path.join(env["OPTIMIZER_PRETEND_SAVES"], n))
+        before = {}
     env.update({"OPTIMIZER_PRETEND_LIVE": "1", "OPTIMIZER_GUIDED_MEASURE_S": "1.5"})
     os.environ.update(env)
     g = os.path.join(t, "optimizer", "pretend")
@@ -213,6 +217,13 @@ def main():
     skipped = [s for s in spots.values() if s.get("status") == "unreachable"]
     check(p.skipped and skipped, "Skip this place: that place is left out")
     check(r["code"] == 0 and r["tour"].get("phase") == "done", f"the tour still ended done (exit {r['code']})")
+    r = one_run("no_places")
+    p = r["person"]
+    check(r["code"] == 0 and r["tour"].get("phase") == "done",
+          f"no named places: the tour still runs and ends done (exit {r['code']}) {r['out'][-200:]}")
+    check(any("go where you want it tuned" in l for l, _ in p.seen), "no named places: the person is asked to go where they want it tuned")
+    from engine import spots as SP
+    check(not SP.active("pretend"), "the 'where you are' place does not stay on the list for later runs")
     stop_while_running()
     print("guided_test: " + ("all passed" if not fails else f"{fails} FAILED"))
     return 1 if fails else 0
