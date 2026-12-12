@@ -1,9 +1,18 @@
-# install.ps1 -- installs The Optimizer for this Windows user: copies the app to %LOCALAPPDATA%\Programs\TheOptimizer,
+﻿# install.ps1 -- installs The Optimizer for this Windows user: copies the app to %LOCALAPPDATA%\Programs\TheOptimizer,
 # fetches the menu helpers (Menu-o-matiC, State-o-matiC) when Lanes is not on this PC, builds the frame meter when it is
 # not built yet and Visual Studio Build Tools are here, and puts an icon on the desktop. No administrator rights needed.
 #   powershell -ExecutionPolicy Bypass -File install.ps1 [-From <folder with the built app>]
 param([string]$From = "")
 $ErrorActionPreference = "Stop"
+# 0.1.3 (Workshop stranger test 2026-12-12): "Run with PowerShell" closed the window the moment the script ended, so
+# a newcomer never read "Installed to ..." or why it failed. Started from Explorer, it now waits for Enter at the end.
+function Finish([int]$code) {
+    try {
+        $parent = (Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId
+        if ((Get-Process -Id $parent -ErrorAction SilentlyContinue).Name -eq "explorer") { Read-Host "Press Enter to close" | Out-Null }
+    } catch { }
+    exit $code
+}
 # the helpers come from one fixed Lanes release, so an install never changes under you
 $HelpersTag = "v0.121.0"
 $HelperFiles = @("menu_o_matic.py", "mom_expect.py", "mom_known.py", "mom_record.py", "mom_route.py", "mom_run.py",
@@ -19,24 +28,27 @@ if ($From -eq "" -and (Test-Path $build) -and (Test-Path (Join-Path $PSScriptRoo
     if ($newer) {
         Write-Output "The source is newer than the last build ($($newer.Name)): building first."
         & cmd /c "`"$build`""
-        if ($LASTEXITCODE -ne 0) { Write-Output "The build failed: nothing was installed."; exit 1 }
+        if ($LASTEXITCODE -ne 0) { Write-Output "The build failed: nothing was installed."; Finish 1 }
     }
 }
 if ($From -eq "") { $From = if (Test-Path (Join-Path $PSScriptRoot "dist\TheOptimizer.exe")) { Join-Path $PSScriptRoot "dist" } else { $PSScriptRoot } }
-if (-not (Test-Path (Join-Path $From "TheOptimizer.exe"))) { throw "TheOptimizer.exe is not in $From (run build.bat first)" }
+if (-not (Test-Path (Join-Path $From "TheOptimizer.exe"))) { Write-Output "TheOptimizer.exe is not in $From (run build.bat first)"; Finish 1 }
 
 # 1. Python 3.12 or newer (The Optimizer needs nothing else installed for it)
 $py = (Get-Command python -ErrorAction SilentlyContinue | Where-Object { $_.Source -notmatch "WindowsApps" } | Select-Object -First 1)
-if (-not $py) { Write-Output "Python was not found. Install Python 3.12 or newer from python.org (tick 'Add python.exe to PATH'), then run this again."; exit 1 }
+if (-not $py) {
+    $hint = if (Get-Command py -ErrorAction SilentlyContinue) { " Python is installed but not on PATH: run its installer again, choose Modify, and tick 'Add Python to environment variables'." } else { "" }
+    Write-Output "Python was not found on PATH. Install Python 3.12 or newer from python.org and tick 'Add python.exe to PATH', then run this again.$hint"; Finish 1
+}
 $ver = & $py.Source -c "import sys; print('%d.%d' % sys.version_info[:2])"
-if ([version]$ver -lt [version]"3.12") { Write-Output "Python $ver is too old: The Optimizer needs 3.12 or newer."; exit 1 }
+if ([version]$ver -lt [version]"3.12") { Write-Output "Python $ver is too old: The Optimizer needs 3.12 or newer."; Finish 1 }
 
 # 2. the app
 $to = Join-Path $env:LOCALAPPDATA "Programs\TheOptimizer"
 # F-045: its window open holds TheOptimizer.exe ("file in use" halfway through the copy); say so before copying anything.
 # It is never closed from here: a tour may be running in it.
 $open = Get-Process TheOptimizer -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($to, [StringComparison]::OrdinalIgnoreCase) }
-if ($open) { Write-Output "The Optimizer's window is open: close it (Stop first if a run is going), then run this again. Nothing was changed."; exit 1 }
+if ($open) { Write-Output "The Optimizer's window is open: close it (Stop first if a run is going), then run this again. Nothing was changed."; Finish 1 }
 New-Item -ItemType Directory -Force $to | Out-Null
 foreach ($f in "TheOptimizer.exe", "optimizer.ico", "README.md", "LICENSE") {
     if (Test-Path (Join-Path $From $f)) { Copy-Item (Join-Path $From $f) (Join-Path $to $f) -Force }
@@ -82,3 +94,4 @@ $lnk.IconLocation = (Join-Path $to "optimizer.ico") + ",0"
 $lnk.Description = "Finds the best-looking settings a PC VR game can hold at 72 frames a second"
 $lnk.Save()
 Write-Output "Installed to $to, icon on the desktop."
+Finish 0

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3 (being built), 2026-12-12: fixes from the first stranger install (the Workshop PC, a fresh user)
+
+- `install.ps1` started by "Run with PowerShell" waits for Enter at the end, so its last line (installed, or why not)
+  can be read; a Python that is installed but not on PATH gets its own hint.
+- The window names the packs whose game was not found ("there is a pack for Silent Hill 2, but that game was not found
+  here") instead of "no game here has a pack yet".
+- Greyed-out buttons look greyed out (Start and Stop kept their green and red when off).
+- The headset box says what it does: "I'll wear the headset (the whole run)" (it said "for the final lap").
+- README: Python on PATH, the pretend headset (OpenXR Simulator) listed as needed, "Where it looks" for the game and
+  its VR mod, and which files are only in the source, not the zip.
+- The release zip stores its folders with forward slashes (some unzip tools warned about backslashes).
+
 ## 0.1.2 (being built), 2026-12-11: fixes from the first real-headset tour of Silent Hill 2 (FAULTS.md F-037, F-038, F-045, F-046)
 
 - A lowering that does not move the frame rate, the slowest frames or the late frames (by 0.5 a second, or 1 point of

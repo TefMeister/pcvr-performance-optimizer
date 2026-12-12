@@ -1,6 +1,6 @@
 # The Optimizer
 
-> 🔧 **0.1.2, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.3, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
@@ -29,18 +29,34 @@ protects your PC is inside those tools: they refuse what is not allowed.
 ## What it needs
 
 - **Windows**, your own copy of the game, a **PC VR headset over OpenXR**. The frame meter is 64-bit only.
-- **Python 3.12** (nothing else to install for it: The Optimizer uses only what comes with Python).
+- **Python 3.12 or newer, on PATH** (when installing it from python.org, tick "Add python.exe to PATH"; nothing else
+  to install for it: The Optimizer uses only what comes with Python).
+- **The pretend headset**, [OpenXR Simulator](https://github.com/elliotttate/OpenXR-Simulator), for runs with nobody in
+  the headset (the normal case). Lanes installs it for you; without Lanes, follow its README.
 - **An AI agent that can use MCP tools.** Tested only with [Claude Code](https://claude.com/claude-code). ⚠️ The AI's
   run uses **your own AI account**, and a full tour costs tokens like any long job. See **Which AI can run it** below.
 - **A game pack** for the game: one folder in `packs/` saying how to launch it, how to quit it, where its settings
   live and how to reach its spots. The first pack is **Silent Hill 2** (the remake, in UEVR).
 
+### Where it looks
+
+A game shows in the list only when its pack finds the game on this PC. The Silent Hill 2 pack looks for:
+
+- the game in one of your Steam libraries, in its usual folder `SILENT HILL 2`;
+- the Silent Hill 2 VR launcher `SH2VR.exe` in `%LOCALAPPDATA%\Programs\SH2VR` (two other folders it names are our
+  own build folders and can be ignored). That launcher comes from our
+  [Silent Hill 2 VR project](https://github.com/TefMeister/silent-hill-2-remake-vr); it is not released yet, so for
+  now this pack mostly shows how a pack is made.
+
+When the list is empty, the line at the bottom of the window names the packs whose game was not found.
+
 ## Get it
 
 Download the zip from [Releases](https://github.com/TefMeister/the-optimizer/releases), unzip it, right-click
-`install.ps1` and choose **Run with PowerShell**. It checks Python, copies the app to your programs folder, fetches the
+`install.ps1` and choose **Run with PowerShell** (the window waits for Enter at the end, so you can read what it did). It checks Python, copies the app to your programs folder, fetches the
 two menu helpers it uses (from [Lanes](https://github.com/TefMeister/lanes-plugin), unless Lanes is already on your PC)
-and puts a **The Optimizer** icon on the desktop. No administrator rights are needed. Or build it yourself:
+and puts a **The Optimizer** icon on the desktop. No administrator rights are needed. Or build it yourself from
+this repository (the source; the files below are not in the download zip):
 `build.bat` (only the C# compiler that ships with Windows), `meter\build.bat` (Visual Studio Build Tools), then
 `install.ps1`.
 
@@ -55,7 +71,7 @@ and puts a **The Optimizer** icon on the desktop. No administrator rights are ne
    `%LOCALAPPDATA%\TheOptimizer`). **Undo** puts every file it changed back as it was. **Stop** at any time closes the
    game by its own quit and puts your saves back.
 
-Tick **I'll wear the headset** to run with the real headset instead of the pretend one.
+Tick **I'll wear the headset (the whole run)** to run with the real headset instead of the pretend one.
 
 ## Which AI can run it
 
@@ -81,6 +97,8 @@ entry, and please open an issue to say how it went.
   the headset. There is no Breath of the Wild game pack yet, so the app cannot run that game on its own.
 
 ## How it is built
+
+The source, in this repository (the download zip carries the finished app, not `app/`, the build files or `tests/`):
 
 | Part | What it is |
 | --- | --- |

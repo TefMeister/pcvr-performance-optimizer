@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.2";
+    public const string Version = "0.1.3";
     public static string TestDir;
 
     [STAThread]
@@ -74,7 +74,9 @@ class OptimizerUi : Form {
         Button(start, "Start", 712, Color.FromArgb(40, 120, 90));
         Button(stop, "Stop", 812, Color.FromArgb(140, 52, 52));
         Button(undo, "Undo", 912, Color.FromArgb(52, 58, 80));
-        headset.Text = "I'll wear the headset for the final lap"; headset.ForeColor = Text2; headset.AutoSize = true;
+        // 0.1.3 (Workshop stranger test 2026-12-12): the box said "for the final lap", but a ticked run uses the real
+        // headset for the WHOLE run (runner --headset); the words now say what it does.
+        headset.Text = "I'll wear the headset (the whole run)"; headset.ForeColor = Text2; headset.AutoSize = true;
         headset.Location = new Point(70, 98);
 
         where.Font = new Font("Segoe UI Semibold", 12.5f); where.ForeColor = Accent; where.AutoSize = true;
@@ -107,7 +109,7 @@ class OptimizerUi : Form {
 
     void Button(SkinButton b, string text, int x, Color face) {
         b.Text = text; b.Bounds = new Rectangle(x, 60, 88, 32);
-        b.FlatStyle = FlatStyle.Flat; b.BackColor = face; b.ForeColor = Color.White;
+        b.FlatStyle = FlatStyle.Flat; b.BackColor = face; b.ForeColor = Color.White; b.Tag = face;
         b.FlatAppearance.BorderColor = Color.FromArgb(78, 84, 106);
     }
 
@@ -119,8 +121,10 @@ class OptimizerUi : Form {
         names.Clear(); games.Items.Clear();
         var rows = Json.Arr(code == 0 ? Json.Parse(text.Trim()) : null);
         if (rows == null) { SetStatus("the game list could not be read: " + text.Trim()); RefreshNow(); return; }
+        var notHere = new List<string>();   // 0.1.3: packs whose game is not on this PC, named in the status line
         foreach (var r in rows) {
             var o = Json.Obj(r);
+            if (o != null && !Json.Bool(o["installed"])) notHere.Add(Json.Str(o["label"]));
             if (o == null || !Json.Bool(o["installed"])) continue;
             names.Add(Json.Str(o["name"]));
             games.Items.Add(Json.Str(o["label"]) + (Json.Bool(o["complete"]) ? "" : "  (its pack is incomplete)"));
@@ -129,6 +133,11 @@ class OptimizerUi : Form {
         int pick = 0;
         for (int i = 0; i < names.Count; i++) if (IsActive(ReadProgress(names[i]))) { pick = i; break; }
         if (names.Count > 0) games.SelectedIndex = pick;
+        // 0.1.3 (Workshop stranger test 2026-12-12): with the Silent Hill 2 pack shipped but the game not installed, the
+        // old line said "no game here has a pack yet": the game was missing, not the pack.
+        else if (notHere.Count > 0)
+            SetStatus("no game to tune on this PC: there is a pack for " + string.Join(", ", notHere.ToArray()) +
+                      ", but that game (or its VR mod) was not found here; the README's \"Where it looks\" says where it must be");
         else SetStatus("no game here has a pack yet: a game pack says how to launch, quit and tune a game");
         RefreshNow();
     }
@@ -182,7 +191,16 @@ class OptimizerUi : Form {
         WriteTestState(line);
     }
 
-    static void Enable(Control c, bool on) { if (c.Enabled != on) c.Enabled = on; }
+    // 0.1.3 (Workshop stranger test 2026-12-12): a flat button keeps its colour when off, so a greyed-out Start still
+    // looked green and clickable. Off = a dull grey face and dim words; on = its own colour again (kept in Tag).
+    static void Enable(Control c, bool on) {
+        if (c.Enabled == on) return;
+        c.Enabled = on;
+        if (c.Tag is Color) {
+            c.BackColor = on ? (Color)c.Tag : Color.FromArgb(44, 46, 56);
+            c.ForeColor = on ? Color.White : Color.FromArgb(110, 114, 130);
+        }
+    }
 
     static string PhaseWords(string phase, double round) {
         switch (phase) {
