@@ -318,7 +318,9 @@ class Box:
         T.settled(self.game)
         return {"say": f"steady after {time.time() - t0:.0f} s"}
 
-    def look_and_measure(self):
+    def look_and_measure(self, still=False):
+        """still (guided mode, OPT-060): the person stands still while the meter measures GUIDED_MEASURE_S; no
+        look-around (the person is at the controls)."""
         tour = T.load(self.game)
         if not self._running():
             raise Refused("the game is not running: report_crash if it crashed, else launch_game")
@@ -328,7 +330,11 @@ class Box:
         holder = {}
 
         def during():
-            holder["s"] = L.look_around(headset=tour.get("headset", False))
+            if still:
+                time.sleep(C.GUIDED_MEASURE_S)
+                holder["s"] = C.GUIDED_MEASURE_S
+            else:
+                holder["s"] = L.look_around(headset=tour.get("headset", False))
             return holder["s"]
         rows, gpu, why = R.measure_window(self.exe, None, during=during)
         T.marker(self.game, "look_end")
@@ -517,7 +523,8 @@ TOOLS = {
     "spot_arrived": ("Say the game is in play at the spot (label: a short place name, optional). Live-only settings are sent to the game again (a start forgets them).",
                      {"type": "object", "properties": {"label": {"type": "string"}}}),
     "settle_wait": ("Wait (up to a minute) until the frame rate stops moving at the spot, before measuring.", NO_ARGS),
-    "look_and_measure": ("Turn the pretend head a full circle in 12 steps (30 s) while the frame meter records every frame; returns the verdict (holds / fails / too short, card- or processor-limited) and the numbers. Do nothing in the game meanwhile. Refused when the game is not running (report_crash if it crashed).", NO_ARGS),
+    "look_and_measure": ("Turn the pretend head a full circle in 12 steps (30 s) while the frame meter records every frame; returns the verdict (holds / fails / too short, card- or processor-limited) and the numbers. Do nothing in the game meanwhile. Refused when the game is not running (report_crash if it crashed). still: true = no look-around, the person stands still (guided mode only).",
+                         {"type": "object", "properties": {"still": {"type": "boolean"}}}),
     "setting_set": ("Change ONE setting (knob) to one of its steps (to), exactly as next_step said; nothing else ever changes a setting. A live-safe setting changes in the running game; any other is written to its file with the game closed (refused while it runs: quit_game, then set it again).",
                     {"type": "object", "properties": {"knob": {"type": "string"}, "to": {"type": "string"}},
                      "required": ["knob", "to"]}),
