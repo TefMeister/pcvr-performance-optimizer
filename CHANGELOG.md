@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.23, 2026-12-12: Frozen / crashed, Find game..., hands held forward (Tefa's first own guided run)
+
+- **Frozen / crashed** (OPT-073, Tefa: "a button that says frozen/crashed, so it knows that the data is void and has to
+  be measured again from the start of the game"): shown at every guided step; press it twice. The run's readings are
+  thrown away, you close the game (Task Manager if it will not close), every file goes back as it was, and the run
+  starts over from the first game start. More than three in one run: it stops (the game is not steady enough).
+- **Find game...** (OPT-071, Tefa: "must either locate installed games automatically or optionally have a button guide
+  the app to the install folder"): games are now also found in GOG Galaxy's and the Epic launcher's lists, besides every
+  Steam library; the button beside the Game list takes a game's folder you pick (or the folder above it) and keeps it.
+- **The pretend hands held forward** (OPT-072, Tefa: "hands must be pointing forwards like player is holding the gun
+  ... without them pointing down. like you did with the evp app"): after "Start the game (pretend headset)", both
+  pretend hands are held in the EVP app's gun hold and follow the pretend head; let go when the game closes. Only in
+  guided mode (robot runs press menu buttons through the same file). Seen in Resident Evil Village at the church.
+- Tests: `tests/find_game_test.py`, `tests/hands_test.py`; guided and window tests cover Frozen / crashed.
+
 ## 0.1.22, 2026-12-12: guided mode, from its first real run (OPT-070)
 
 - **Start the game (pretend headset)**: on a "Start the game" step, a button starts the game with the pretend headset
