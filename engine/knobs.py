@@ -9,8 +9,17 @@ Kinds of setting (a profile's "kind"):
   gsa_option      one ("<key>", <n>) pair inside an .ini's GFXSettings=(GsaOptions=(...)) line (Silent Hill 2's own
                   options); "map" may give each step a display name ({"2": "Balanced"})
   live_cvar       a value that lives only in the running game (no file): read and changed through the connector
+  toml            a key in a TOML file ("section": the table's name without brackets; none = the top of the file),
+                  such as ReXGlue's draw_resolution_scale_x in a recompiled game's config; comments are kept
+  env_script      a switch in a start script's environment: `$env:NAME = "value"` in a .ps1, `set NAME=value` in a
+                  .bat/.cmd (our own ports' start scripts, such as The Darkness's DK_XR_EYE_LIGHT); a missing switch is
+                  added just before the line that starts the game
+  bridge_value    a value that lives only in the running game, read and changed through our MCP Game Bridge (the
+                  mod's own `bridge_var`); "live": "game_bridge"
+toml and env_script may set several keys with one step: "keys": ["draw_resolution_scale_x", "draw_resolution_scale_y"]
+and steps such as "2,3" (one value per key, in order).
 A knob with "live": "uevr_http" is read from, and may be sent to, the running game through the UEVR connector's local
-port. Flags (2026-11-21, from the Silent Hill 2 reader's findings):
+port; "live": "game_bridge" through our MCP Game Bridge's pipe (engine/bridge.py). Flags (2026-11-21, from the Silent Hill 2 reader's findings):
   live_safe       may be changed while the game runs (without it a live change is refused, the file waits for a start)
   rebuilds        changing it live rebuilds something heavy (SH2's r.ScreenPercentage rebuilds DLSS): never live
   game_owned      the game writes its own value over the file at every start, so the file is never read for it
@@ -30,6 +39,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from engine import bridge as BR
 from engine import settings as C
 
 UEVR_BASE = "http://127.0.0.1:8899"      # UEVR-MCP's local port
@@ -73,7 +83,7 @@ def get_value(knob, game):
     kind = knob["kind"]
     if kind == "ask":
         return game.get("asked", {}).get(knob["id"])
-    if kind == "live_cvar":
+    if kind in ("live_cvar", "bridge_value"):
         return None
     path = C.expand(knob["file"], game)
     text = _read(path)
@@ -111,7 +121,153 @@ def get_value(knob, game):
             if len(parts) == 2 and parts[0].lower() == knob["key"].lower():
                 val = parts[1].strip()
         return val
+    if kind in ("toml", "env_script"):
+        find = _toml_find if kind == "toml" else _env_find
+        vals = []
+        for key in _keys(knob):
+            hit = find(text.splitlines(), knob, key, path)
+            if hit is None:
+                return None
+            vals.append(hit[1])
+        return ",".join(vals)
     return None
+
+
+def _keys(knob):
+    return list(knob.get("keys") or [knob["key"]])
+
+
+def _split_value(value, n):
+    """One step's value per key: "2,3" -> ["2", "3"] for two keys; one key takes the value whole."""
+    parts = [p.strip() for p in str(value).split(",")] if n > 1 else [str(value)]
+    if len(parts) != n:
+        raise SystemExit(f"optimizer: the step '{value}' needs {n} values, one per key, separated by commas")
+    return parts
+
+
+# ---- TOML: `key = value  # comment`, tables `[name]` ---------------------------------------------------------------
+_TOML_KEY = re.compile(r'^(\s*)([A-Za-z0-9_.-]+)(\s*=\s*)(.*)$')
+
+
+def _cut_comment(rest):
+    """(value text, comment with the space before it) from what follows `key =`; a # inside quotes is kept."""
+    q = None
+    for i, ch in enumerate(rest):
+        if q:
+            if ch == q:
+                q = None
+        elif ch in "\"'":
+            q = ch
+        elif ch == "#":
+            j = i
+            while j > 0 and rest[j - 1] in " \t":
+                j -= 1
+            return rest[:j], rest[j:]
+    return rest.rstrip(), rest[len(rest.rstrip()):]
+
+
+def _toml_find(lines, knob, key, path=None):
+    """(line index, value as text) of the key in the knob's table, or None. Quotes are taken off a string."""
+    table, want = None, knob.get("section")
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if s.startswith("[") and not s.startswith("[["):
+            table = s.strip("[]").strip()
+            continue
+        m = _TOML_KEY.match(line)
+        if m and m.group(2) == key and table == want:
+            v, _ = _cut_comment(m.group(4))
+            v = v.strip()
+            return i, (v[1:-1] if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'" else v)
+    return None
+
+
+def _toml_text(old, value):
+    """A value as TOML writes it: a string stays quoted (or is quoted when it is not a number or true/false)."""
+    o = (old or "").strip()
+    if o[:1] in ("\"", "'"):
+        return o[0] + value + o[0]
+    if value.lower() in ("true", "false") or _num(value) is not None:
+        return value
+    return '"' + value + '"'
+
+
+def _toml_set(text, knob, values, nl):
+    lines = text.splitlines()
+    for key, value in zip(_keys(knob), values):
+        hit = _toml_find(lines, knob, key)
+        if hit is not None:
+            i = hit[0]
+            m = _TOML_KEY.match(lines[i])
+            v, comment = _cut_comment(m.group(4))
+            lines[i] = m.group(1) + m.group(2) + m.group(3) + _toml_text(v, value) + comment
+            continue
+        new = f"{key} = {_toml_text(None, value)}"
+        sec = knob.get("section")
+        if sec is None:                              # top level: before the first table
+            at = next((i for i, l in enumerate(lines) if l.strip().startswith("[")), len(lines))
+            lines.insert(at, new)
+        else:
+            start = next((i for i, l in enumerate(lines) if l.strip().strip("[]").strip() == sec
+                          and l.strip().startswith("[")), None)
+            if start is None:
+                lines += ([""] if lines and lines[-1].strip() else []) + [f"[{sec}]", new]
+            else:
+                end = next((i for i in range(start + 1, len(lines)) if lines[i].strip().startswith("[")), len(lines))
+                while end > start + 1 and not lines[end - 1].strip():
+                    end -= 1
+                lines.insert(end, new)
+    return nl.join(lines) + nl
+
+
+# ---- a start script's environment ---------------------------------------------------------------------------------
+def _is_bat(path):
+    return (path or "").lower().endswith((".bat", ".cmd"))
+
+
+def _env_re(key, bat):
+    k = re.escape(key)
+    if bat:
+        return re.compile(r'^(\s*set\s+"?)(' + k + r')=([^"\r\n]*?)("?\s*)$', re.I)
+    return re.compile(r'^(\s*\$env:)(' + k + r')(\s*=\s*)(.*)$', re.I)
+
+
+def _env_find(lines, knob, key, path):
+    """(line index, value) of the switch: the first line that sets it at the script's top level (not indented), else
+    the first that sets it anywhere; None when the script never sets it."""
+    bat = _is_bat(path)
+    rx = _env_re(key, bat)
+    hits = [(i, rx.match(l)) for i, l in enumerate(lines) if rx.match(l)]
+    if not hits:
+        return None
+    i, m = next(((i, m) for i, m in hits if not m.group(1)[:1].isspace()), hits[0])
+    if bat:
+        return i, m.group(3)
+    v, _ = _cut_comment(m.group(4))
+    v = v.strip()
+    return i, (v[1:-1] if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'" else v)
+
+
+def _env_set(text, knob, values, nl, path):
+    lines = text.splitlines()
+    bat = _is_bat(path)
+    for key, value in zip(_keys(knob), values):
+        hit = _env_find(lines, knob, key, path)
+        if hit is not None:
+            i = hit[0]
+            m = _env_re(key, bat).match(lines[i])
+            if bat:
+                lines[i] = m.group(1) + m.group(2) + "=" + value + m.group(4)
+            else:
+                _, comment = _cut_comment(m.group(4))
+                lines[i] = m.group(1) + m.group(2) + m.group(3) + '"' + value + '"' + comment
+            continue
+        new = f"set {key}={value}" if bat else f'$env:{key} = "{value}"   # added by The Optimizer'
+        starts = re.compile(r"start-process|\.exe\b|^\s*&\s|^\s*start\s", re.I)
+        at = next((i for i, l in enumerate(lines) if starts.search(l) and not l.lstrip().startswith(("#", "rem", "::"))),
+                  len(lines))
+        lines.insert(at, new)
+    return nl.join(lines) + nl
 
 
 def _gsa_match(text, key):
@@ -127,8 +283,13 @@ def _gsa_match(text, key):
 _DOWN = {}      # connector address -> until when it is taken as not answering (a refused call costs ~2 s on Windows)
 
 
-def live_value(knob):
+LIVE_WAYS = ("uevr_http", "game_bridge")
+
+
+def live_value(knob, exe=None):
     """The setting's value in the running game, through the connector; None when it does not answer."""
+    if knob.get("live") == "game_bridge":
+        return BR.get(exe, knob["key"])
     if knob.get("live") != "uevr_http":
         return None
     base = _base()
@@ -152,14 +313,33 @@ def live_value(knob):
     return None
 
 
+def kept(k):
+    """The knob as written to its lasting home. "keep" is a file (the same kind and key there; a live_cvar's home is
+    UEVR's console script), or {"kind", "file", "key" or "keys", "section"} when the home is another kind of setting
+    (a live Game Bridge value kept as a start-script switch, say)."""
+    kc = dict(k)
+    keep = k["keep"]
+    if isinstance(keep, dict):
+        kc.update(keep)
+        if "keys" not in keep and "key" in keep:
+            kc.pop("keys", None)
+        return kc
+    kc["file"] = keep
+    if kc["kind"] == "live_cvar":
+        kc["kind"] = "console_script"
+    return kc
+
+
 def start_value(knob, game):
     """(value, where from): "live" (the running game), "file" (the game's own settings file), "default" (the
     profile's), or "unknown". A connector that does not answer is not an error: the next source is tried."""
-    v = live_value(knob)
+    v = live_value(knob, game.get("exe"))
     if v is not None:
         return v, "live"
     if not knob.get("game_owned"):
         v = get_value(knob, game)
+        if v is None and knob.get("kind") in C.NO_FILE_KINDS and isinstance(knob.get("keep"), dict):
+            v = get_value(kept(knob), game)          # a live value read from its lasting home while the game is closed
         if v is not None:
             return v, "file"
     if "default" in knob:
@@ -243,12 +423,15 @@ def _json_value(v):
 def set_value(knob, value, game, game_name):
     """Write one step. Returns (changed_file_or_None, a line for the person when the menu must do it)."""
     kind = knob["kind"]
-    if kind == "live_cvar":
+    if kind in ("live_cvar", "bridge_value"):
         return None, None             # nothing on disk: it is sent live (when safe) by the caller
     if kind == "ask":
         where = knob.get("where", "the game's own options")
         return None, f"set {knob['label']} to '{value}' in {where}, then: python -m engine.cli set {game_name} {knob['id']} {value}"
     path = C.expand(knob["file"], game)
+    if kind in ("toml", "env_script") and not os.path.isfile(path):
+        raise SystemExit(f"optimizer: {knob['label']}: {path} is not there (a {kind} setting is only changed in a file "
+                         "that exists)")
     if kind == "console_script" and not os.path.isdir(os.path.dirname(path)):
         raise SystemExit(f"optimizer: {knob['label']}: the folder for {path} is not there (has the game run with UEVR once?)")
     backup_once(game_name, path)
@@ -267,6 +450,10 @@ def set_value(knob, value, game, game_name):
         for k, v in (knob.get("also") or {}).items():
             _json_set(d, k, v)
         _write(path, json.dumps(d, indent=3) + nl)
+    elif kind == "toml":
+        _write(path, _toml_set(text or "", knob, _split_value(value, len(_keys(knob))), nl))
+    elif kind == "env_script":
+        _write(path, _env_set(text or "", knob, _split_value(value, len(_keys(knob))), nl, path))
     elif kind == "console_script":
         lines = (text or "").splitlines()
         new, done = [], False
@@ -322,17 +509,20 @@ def _base():
 
 def live_ok(knob):
     """May this setting be changed while the game runs? Only when marked safe live, and never one that rebuilds."""
-    return knob.get("live") == "uevr_http" and bool(knob.get("live_safe")) and not knob.get("rebuilds")
+    return knob.get("live") in LIVE_WAYS and bool(knob.get("live_safe")) and not knob.get("rebuilds")
 
 
-def push_live(knob, value):
+def push_live(knob, value, exe=None):
     """Send one setting to the running game. (True, what it said) or (False, why not)."""
-    if knob.get("live") != "uevr_http":
+    if knob.get("live") not in LIVE_WAYS:
         return False, "this setting cannot be changed while the game runs"
     if knob.get("rebuilds"):
         return False, "changing this one live rebuilds part of the picture (a known crash risk): it waits for a start"
     if not knob.get("live_safe"):
         return False, "this setting is not marked safe to change live: it waits for the next start"
+    if knob["live"] == "game_bridge":
+        ok, said = BR.set_value(exe, knob["key"], value)
+        return ok, said
     url = _base() + "/api/console/command"
     body = json.dumps({"command": f"{knob['key']} {value}"}).encode()
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")

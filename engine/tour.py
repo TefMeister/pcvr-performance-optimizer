@@ -221,7 +221,7 @@ def arrived(game, label=None):
     if not tour["live_read"]:
         for k in tour["knobs"]:
             if k.get("live"):
-                i = K.step_index(k, K.live_value(k))
+                i = K.step_index(k, K.live_value(k, tour["exe"]))
                 if i is not None:
                     tour["levels"][k["id"]] = tour["start"][k["id"]] = i
         tour["live_read"] = True

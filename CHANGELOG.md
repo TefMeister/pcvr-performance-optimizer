@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.6 (being built), 2026-12-12: setting kinds for our own-engine ports (the feature round, part 3: OPT-003)
+
+- Three new kinds of setting, so one pack style covers The Darkness, Condemned 2, Prototype and Hard Reset:
+  `toml` (a key in a TOML file, such as ReXGlue's `draw_resolution_scale_x`; comments and quotes kept), `env_script`
+  (a switch in a start script's environment, `$env:NAME = "value"` in a .ps1 or `set NAME=value` in a .bat; a missing
+  one is added just before the line that starts the game), and `bridge_value` (a value read and changed live through
+  our MCP Game Bridge's pipe, `live: game_bridge`).
+- `toml` and `env_script` may set several keys with one step (`keys` and steps such as "2,3").
+- A live value's lasting home may be another kind of setting (`keep: {kind, file, key}`): a Game Bridge value kept as
+  a start-script switch is read from there while the game is closed, and written there by apply.
+- Tests: `tests/kinds_test.py` (36 checks, with a pretend Game Bridge pipe answering in the bridge's own protocol).
+
 ## 0.1.5 (being built), 2026-12-12: the refresh-rate target (the feature round, part 2: OPT-002)
 
 - **Target** in the window: 72, 80, 90, 100, 120 or 144 frames a second (Tefa: "there has to be option for the refresh

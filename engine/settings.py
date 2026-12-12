@@ -146,8 +146,8 @@ def load_profile(name):
     return p
 
 
-KINDS = ("ini", "json", "console_script", "ask", "gsa_option", "live_cvar")
-NO_FILE_KINDS = ("ask", "live_cvar")      # a menu setting, or a value that lives only in the running game
+KINDS = ("ini", "json", "console_script", "ask", "gsa_option", "live_cvar", "toml", "env_script", "bridge_value")
+NO_FILE_KINDS = ("ask", "live_cvar", "bridge_value")   # a menu setting, or a value that lives only in the running game
 
 
 def check_profile(p):
@@ -170,6 +170,13 @@ def check_profile(p):
                 out.append(f"{kid}: {field} must be 0 (none) to 3 (a lot)")
         if k.get("kind") not in NO_FILE_KINDS and not k.get("file"):
             out.append(f"{kid}: a {k.get('kind')} setting needs its file")
+        if k.get("kind") == "bridge_value" and k.get("live") != "game_bridge":
+            out.append(f"{kid}: a bridge_value setting is read and changed through the Game Bridge (live: game_bridge)")
+        if k.get("keys"):
+            if k.get("kind") not in ("toml", "env_script"):
+                out.append(f"{kid}: several keys at once only for toml and env_script settings")
+            elif any(len(str(s).split(",")) != len(k["keys"]) for s in steps):
+                out.append(f"{kid}: every step needs one value per key ({len(k['keys'])}, separated by commas)")
     return out
 
 

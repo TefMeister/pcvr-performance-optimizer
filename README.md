@@ -1,6 +1,6 @@
 # The Optimizer
 
-> 🔧 **0.1.5, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.6, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 

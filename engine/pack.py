@@ -12,7 +12,8 @@ pack.json fields (every one is checked by check(); "say" lines are plain words f
   to_play            the steps from launch to play: a list of {"do": "key"|"connector_call"|"wait"|"vr_trigger"|
                      "route", ...}, or a Menu-o-matiC route name
   quit               the game's own quit: {"connector_console": "quit"} or {"route": "<name>"}; never a kill
-  settings           the knob list, in the profile format (knobs.py), each knob with "keep": the file the game reads at
+  settings           the knob list, in the profile format (knobs.py: ini, json, console_script, ask, gsa_option,
+                     live_cvar, toml, env_script, bridge_value), each knob with "keep": the file the game reads at
                      its start, or null = lives only while the game runs
   spots_find         {"save_glob", "slot_re", "reach": "save_slot"} and/or {"levels": [...], "reach": "console"|...}
   swap_tool          the save swapper the pack ships (a file inside the pack), when spots are save slots
@@ -82,7 +83,13 @@ def check(pack):
         kid = k.get("id", "?")
         if "keep" not in k:
             out.append(f"{kid}: does not say where it lasts (keep: the file the game reads at its start, or null)")
-        if k.get("kind") == "live_cvar" and (not k.get("live_safe") or k.get("rebuilds")):
+        keep = k.get("keep")
+        if k.get("kind") == "bridge_value" and keep is not None and not isinstance(keep, dict):
+            out.append(f"{kid}: a live Game Bridge value's lasting home needs its kind (keep: {{kind, file, key}})")
+        if isinstance(keep, dict) and (keep.get("kind") not in C.KINDS or keep.get("kind") in C.NO_FILE_KINDS
+                                       or not keep.get("file")):
+            out.append(f"{kid}: keep names a kind of setting with a file (toml, env_script, ini ...) and its file")
+        if k.get("kind") in ("live_cvar", "bridge_value") and (not k.get("live_safe") or k.get("rebuilds")):
             out.append(f"{kid}: lives only in the running game but is not marked safe to change live")
     if pack.get("swap_tool") and not os.path.isfile(os.path.join(pack_dir(pack.get("name", "")), pack["swap_tool"])):
         out.append(f"the save swapper {pack['swap_tool']} is not inside the pack")

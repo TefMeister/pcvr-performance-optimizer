@@ -17,12 +17,7 @@ LOOKS = {0: "nothing you can see", 1: "a little", 2: "some", 3: "a lot"}
 
 
 def _kept(k):
-    """The knob as written to its lasting home."""
-    kc = dict(k)
-    kc["file"] = k["keep"]
-    if kc["kind"] == "live_cvar":
-        kc["kind"] = "console_script"
-    return kc
+    return K.kept(k)
 
 
 def _value(k, i):
@@ -151,7 +146,7 @@ def undo(game):
     else:
         for k in tour["knobs"]:
             if K.live_ok(k) and k["id"] in tour["start"]:
-                K.push_live(k, k["steps"][tour["start"][k["id"]]])
+                K.push_live(k, k["steps"][tour["start"][k["id"]]], tour["exe"])
     tour["levels"] = dict(tour["start"])
     tour["phase"], tour["applied"] = "undone", {}
     T.save(game, tour)

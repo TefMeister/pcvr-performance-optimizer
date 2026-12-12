@@ -375,7 +375,7 @@ def cmd_next(argv):
     _, ask = K.set_value(k, k["steps"][to], game_of(state), state["game"])
     live_ok = False
     if k.get("live") and C.game_running(state["exe"]):
-        live_ok, said = K.push_live(k, k["steps"][to])
+        live_ok, said = K.push_live(k, k["steps"][to], state["exe"])
         if not live_ok:
             C.say(f"(not changed live: {said})")
     state["levels"][k["id"]] = to
@@ -446,7 +446,7 @@ def cmd_undo(argv):
     else:
         for k in knobs_for(state):
             if K.live_ok(k) and k["id"] in state["start"]:
-                K.push_live(k, k["steps"][state["start"][k["id"]]])
+                K.push_live(k, k["steps"][state["start"][k["id"]]], state["exe"])
     state["levels"] = dict(state["start"])
     state["phase"], state["pending"] = "undone", None
     C.note(state, "undone")
