@@ -1,0 +1,212 @@
+{
+ "name": "fallout-ttw-vr",
+ "label": "Fallout: Tale of Two Wastelands in VR (TTWVR, Tefa's modlist)",
+ "notes": "Fallout: New Vegas with Tale of Two Wastelands (Fallout 3 inside it), KUPOkinz's TTWVR and Tefa's own modlist (it-never-gets-old-vr), run through Mod Organizer 2. ALWAYS the profile 'TTW VR - MCP' (a copy of the play profile 'TTW VR' with the fnv-mcp companion on and its own saves): Tefa's play profile is never touched. Tefa 2026-12-12: 'to make sure all the HD packs we install play nice with the framerates'. So the packs are REPORT ONLY: the tour turns each off for one test at the worst spots, puts it back, and the result says what it costs where; it never removes a mod, never leaves one off, never writes the play profile. Tefa decides; when the list changes, the project's INSTALL.md is gone over again (its own rule). TWO LIMITS TODAY: (1) Fallout: New Vegas is a 32-bit program and The Optimizer's frame meter is 64-bit only, so preflight refuses until a 32-bit meter exists; (2) on the pretend headset (OpenXR Simulator) TTWVR shows its menus but no 3D world (the project's notes 2026-11-11), so a tour of this game needs the real headset.",
+ "lanes_prefix": "it-never-gets-old-vr",
+ "exe": "FalloutNV.exe",
+ "find_exe": {
+  "steam_app": 22380,
+  "steam_folder": "Fallout New Vegas",
+  "rel": "FalloutNV.exe"
+ },
+ "launch": {
+  "program": "ModOrganizer.exe",
+  "find": [
+   "C:\\Modlists\\TTW VR\\ModOrganizer.exe"
+  ],
+  "args": [
+   "-p",
+   "TTW VR - MCP",
+   "moshortcut://:Tale of Two Wastelands"
+  ],
+  "args_headset": [
+   "-p",
+   "TTW VR - MCP",
+   "moshortcut://:Tale of Two Wastelands"
+  ],
+  "env": {},
+  "say": "Mod Organizer's own run button 'Tale of Two Wastelands' in the profile 'TTW VR - MCP'. Mod Organizer must be CLOSED before a tour: it rewrites the profile's mod list when it closes."
+ },
+ "vr_files": [
+  "mods\\TTWVR\\NVSE\\Plugins\\TTWVR.dll"
+ ],
+ "to_play": [
+  {
+   "do": "wait",
+   "for": "main menu",
+   "seconds": 120,
+   "say": "Mod Organizer starts the game (about a minute to the main menu): wait 30 s at a time and ask the connector (fnv_status) until it says the game is at the main menu"
+  }
+ ],
+ "quit": {
+  "window_close": "",
+  "say": "the game's main window is asked to close (its close button). Never a kill"
+ },
+ "settings": {
+  "label": "Tefa's HD packs: measured only, never changed",
+  "knobs": [
+   {
+    "id": "nmc",
+    "label": "NMC Texture Pack for TTW",
+    "kind": "mo2_mod",
+    "key": "NMC Texture Pack for TTW",
+    "file": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt",
+    "steps": [
+     "off",
+     "on"
+    ],
+    "default": 1,
+    "shows": 3,
+    "cost": 2,
+    "restart": true,
+    "report_only": true,
+    "keep": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt"
+   },
+   {
+    "id": "flora_dc",
+    "label": "TTW DC Flora Overhaul (Forested)",
+    "kind": "mo2_mod",
+    "key": "TTW DC Flora Overhaul - Forested Edition",
+    "file": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt",
+    "steps": [
+     "off",
+     "on"
+    ],
+    "default": 1,
+    "shows": 3,
+    "cost": 3,
+    "restart": true,
+    "report_only": true,
+    "keep": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt"
+   },
+   {
+    "id": "flora_mojave",
+    "label": "Wasteland Flora Overhaul",
+    "kind": "mo2_mod",
+    "key": "Wasteland Flora Overhaul",
+    "file": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt",
+    "steps": [
+     "off",
+     "on"
+    ],
+    "default": 1,
+    "shows": 3,
+    "cost": 3,
+    "restart": true,
+    "report_only": true,
+    "keep": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt"
+   },
+   {
+    "id": "water",
+    "label": "Nut Water Overhaul",
+    "kind": "mo2_mod",
+    "key": "Nut Water Overhaul",
+    "file": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt",
+    "steps": [
+     "off",
+     "on"
+    ],
+    "default": 1,
+    "shows": 2,
+    "cost": 1,
+    "restart": true,
+    "report_only": true,
+    "keep": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt"
+   },
+   {
+    "id": "lod_objects",
+    "label": "TTW VR LOD - Objects (ours: the far view's buildings and trees)",
+    "kind": "mo2_mod",
+    "key": "TTW VR LOD - Objects",
+    "file": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt",
+    "steps": [
+     "off",
+     "on"
+    ],
+    "default": 1,
+    "shows": 3,
+    "cost": 2,
+    "restart": true,
+    "report_only": true,
+    "keep": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt"
+   },
+   {
+    "id": "lod_terrain",
+    "label": "TTW VR LOD - Terrain (ours: the far view's ground)",
+    "kind": "mo2_mod",
+    "key": "TTW VR LOD - Terrain",
+    "file": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt",
+    "steps": [
+     "off",
+     "on"
+    ],
+    "default": 1,
+    "shows": 3,
+    "cost": 1,
+    "restart": true,
+    "report_only": true,
+    "keep": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\modlist.txt"
+   }
+  ]
+ },
+ "spots_find": {
+  "save_glob": "C:\\Modlists\\TTW VR\\profiles\\TTW VR - MCP\\saves\\*.fos",
+  "reach": "agent_call",
+  "call": {
+   "tool": "fnv_console",
+   "args": {
+    "line": "load {name}"
+   },
+   "say": "the save loads in about 20-60 s; fnv_status says when the player is in the world"
+  },
+  "say": "every save of the 'TTW VR - MCP' profile, by its file's name (a save named for its place, e.g. 'Megaton', is a spot named so)"
+ },
+ "godmode": null,
+ "connector": {
+  "name": "fnv-mcp (HUNK2), profile TTW VR - MCP",
+  "kind": "none",
+  "mcp_name": "fnv",
+  "mcp_command": "%USERPROFILE%\\github-backups\\_outside\\fnv-mcp\\bridge\\.venv\\Scripts\\python.exe",
+  "mcp_args": [
+   "%USERPROFILE%\\github-backups\\_outside\\fnv-mcp\\bridge\\run_mcp.py",
+   "--project",
+   "%USERPROFILE%\\github-backups\\_outside\\fnv-mcp\\bridge\\projects\\ttw-vr.json"
+  ],
+  "get": "github.com/HUNK2/fnv-mcp (its engine companion is a mod ON only in TTW VR - MCP)",
+  "say": "HUNK2's fnv-mcp: the AI may check the game and load a spot's save (the call spot_reach gives), nothing else.",
+  "allow_tools": [
+   "fnv_status",
+   "fnv_console",
+   "fnv_wait_for",
+   "fnv_player"
+  ]
+ },
+ "crash_signs": {
+  "log": "C:\\Modlists\\TTW VR\\crashDumps\\*",
+  "lines": [
+   ""
+  ],
+  "reporter": ""
+ },
+ "picture": {
+  "w": 2112,
+  "h": 2304
+ },
+ "settle": 8,
+ "rules": [
+  "Report only: no mod is ever removed or left off; Tefa decides what to keep, shrink or drop",
+  "Only the profile 'TTW VR - MCP' is touched, never the play profile 'TTW VR'",
+  "After any change to the mod list, INSTALL.md is gone over again (the project's rule)",
+  "No screen effects in VR",
+  "Music muted"
+ ],
+ "unchecked": [
+  "the frame meter cannot measure this game yet: Fallout: New Vegas is 32-bit, the meter 64-bit only (preflight refuses)",
+  "the pretend headset shows no 3D world with TTWVR (2026-11-11): a tour of this game needs the real headset",
+  "launch: Mod Organizer's moshortcut start of the run button has not been tried from The Optimizer",
+  "quit: the window close of FalloutNV.exe is not yet seen working (the connector's own quit is the console's qqq)",
+  "spots: the console's load <name> through fnv_console is from fnv-mcp's tool list, not yet run; the profile holds one save today",
+  "crash_signs: any new file in Mod Organizer's crashDumps folder during the run is taken as a crash (a guess)",
+  "godmode: none (the console's tgm would need the toolbox to make connector calls)"
+ ]
+}

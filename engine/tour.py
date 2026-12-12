@@ -5,7 +5,8 @@ The machine never touches the game. It says what to do next (next_step), and is 
 settled, godmode_on, measured, crashed, died, changed, cost). Everything is kept in <OPTIMIZER_DIR>/<game>/tour.json
 after every event, so a toolbox that is restarted carries on at the same spot and step.
 
-Phases: visiting -> cost (the connector's own cost, once per game and build) -> tuning -> final (the final lap, at most
+Phases: visiting -> survey (only when the pack has report-only settings: each measured without it at the worst spots,
+then put back) -> cost (the connector's own cost, once per game and build) -> tuning -> final (the final lap, at most
 FINAL_LAP_ROUNDS rounds) -> applying -> done; "stopped" when a stop rule fired.
 Per spot: reach -> settle -> (god mode, when the pack has one) -> look (the look-around and the measure).
 """
@@ -83,7 +84,8 @@ def begin(game, pack, build=None, headset=False, exe=None, target=None):
             "tuning_spot": None, "processor": [], "tune_verdict": None, "pending": None, "revert": None,
             "need_restart": False, "here": None, "steps": 0, "short_tries": 0, "changes": [],
             "connector_ms": cost.get("ms") if same else None, "connector_say": cost.get("say") if same else None,
-            "stamp": time.strftime("%Y-%m-%d_%H-%M-%S"), "stop_why": None}
+            "stamp": time.strftime("%Y-%m-%d_%H-%M-%S"), "stop_why": None,
+            "survey": {"todo": [], "cur": None, "results": {}}}
     save(game, tour)
     return tour
 
@@ -133,6 +135,8 @@ def _next(game, tour):
         return {"do": "set", "knob": r["knob"], "to": str(k["steps"][r["to"]]), "live": K.live_ok(k), "dir": "back",
                 "say": f"put {k['label']} back to {K.shown(k, k['steps'][r['to']])}: "
                        + r.get("why", "the raise did not hold")}
+    if ph == "survey" and not tour["at"]:
+        return _survey_next(tour)
     if ph == "cost":
         return {"do": "connector_cost", "spot": tour["tuning_spot"],
                 "say": "measure the connector's own cost at the tuning spot (with it, then without it)"}
@@ -161,9 +165,50 @@ def _next(game, tour):
     raise SystemExit(f"optimizer: the tour is in a phase it does not know ({ph})")
 
 
+def _report_knobs(tour):
+    return [k for k in tour["knobs"] if k.get("report_only") and k["id"] in tour["levels"]]
+
+
 def _after_visit(tour):
     spot, cpu = rank(tour)
     tour["tuning_spot"], tour["processor"] = spot, cpu
+    rk = _report_knobs(tour)
+    sv = tour.setdefault("survey", {"todo": [], "cur": None, "results": {}})
+    if rk and not sv.get("planned"):
+        worst = _failing_card(tour) + [s for s in _ranked_all(tour) if s not in _failing_card(tour)]
+        spots = worst[:C.SURVEY_SPOTS_MAX]
+        sv["todo"] = [[k["id"], sid] for k in rk for sid in spots if tour["levels"][k["id"]] > int(k.get("floor", 0))]
+        sv["planned"] = True
+        if sv["todo"]:
+            tour["phase"] = "survey"
+            return
+    _after_survey(tour)
+
+
+def _ranked_all(tour):
+    return [sid for sid, last in sorted(_measured(tour), key=lambda x: _key(x[1]))]
+
+
+def _survey_next(tour):
+    """The next report-only setting to turn down for one test at one spot; None when the survey is done."""
+    sv = tour["survey"]
+    if sv["cur"] is None:
+        if not sv["todo"]:
+            _after_survey(tour)
+            return None
+        kid, sid = sv["todo"].pop(0)
+        sv["cur"] = {"knob": kid, "spot": sid, "stage": "off"}
+    cur = sv["cur"]
+    k = _knobs(tour)[cur["knob"]]
+    low = int(k.get("floor", 0))
+    label = (tour["spots"].get(cur["spot"]) or {}).get("label") or cur["spot"]
+    return {"do": "set", "knob": k["id"], "to": str(k["steps"][low]), "live": K.live_ok(k), "dir": "survey",
+            "say": f"for one test, set {k['label']} to {K.shown(k, k['steps'][low])} (to measure what it costs at "
+                   f"{label}; it is put back right after, never left changed)"}
+
+
+def _after_survey(tour):
+    spot = tour["tuning_spot"]
     if spot is None:
         tour["phase"] = "applying"
         return
@@ -191,7 +236,7 @@ def _tune(game, tour):
         tour["changes"].append({"note": f"{C.MAX_STEPS} changes and no settling: tuning stopped there"})
         _enter_final(tour)
         return None
-    knobs = [k for k in tour["knobs"] if k["id"] in tour["levels"]]
+    knobs = [k for k in tour["knobs"] if k["id"] in tour["levels"] and not k.get("report_only")]
     live = [k for k in knobs if K.live_ok(k)]
     rest = [k for k in knobs if not K.live_ok(k)]
     v = tour["tune_verdict"]
@@ -273,6 +318,18 @@ def measured(game, rows, gpu):
         save(game, tour)
         return v
     tour["short_tries"] = 0
+    if ph == "survey" and (tour.get("survey") or {}).get("cur"):
+        cur = tour["survey"]["cur"]
+        k = _knobs(tour)[cur["knob"]]
+        with_ = (e.get("first") or e.get("last") or {}).get("summary")
+        tour["survey"]["results"].setdefault(cur["knob"], {})[sid] = {"with": with_, "without": summary,
+                                                                     "label": e.get("label") or sid}
+        tour["revert"] = {"knob": cur["knob"], "to": tour["start"][cur["knob"]],
+                          "why": "its one test is done: back as it was"}
+        tour["survey"]["cur"] = None
+        tour["at"], tour["step"] = None, "reach"
+        save(game, tour)
+        return v
     prev = e.get("last")
     e["last"] = rec
     if ph == "visiting":
@@ -379,6 +436,14 @@ def _leave(tour, why):
         tour["lap_done"].append(sid)
     if tour["phase"] == "tuning" and sid == tour["tuning_spot"]:
         tour["phase"], tour["stop_why"] = "stopped", f"the tuning spot {why}"
+    cur = (tour.get("survey") or {}).get("cur")
+    if tour["phase"] == "survey" and cur:
+        if tour["spots"][sid].get("first"):
+            tour["spots"][sid]["status"] = "done"      # it was measured on the visit: only this one test is lost
+        tour["survey"]["results"].setdefault(cur["knob"], {})[sid] = {"not_measured": why}
+        if cur["stage"] == "measure":
+            tour["revert"] = {"knob": cur["knob"], "to": tour["start"][cur["knob"]], "why": "back as it was"}
+        tour["survey"]["cur"] = None
     tour["at"], tour["step"] = None, "reach"
 
 
@@ -394,6 +459,17 @@ def changed(game, knob_id, to):
         tour["changes"].append({"knob": knob_id, "from": frm, "to": i, "dir": "back"})
         if not K.live_ok(k):
             tour["need_restart"] = True
+        save(game, tour)
+        return
+    cur = (tour.get("survey") or {}).get("cur")
+    if tour["phase"] == "survey" and cur and cur["knob"] == knob_id and cur["stage"] == "off":
+        cur["stage"] = "measure"
+        tour["changes"].append({"knob": knob_id, "from": frm, "to": i, "dir": "survey"})
+        tour["at"], tour["step"] = cur["spot"], "reach"
+        if not K.live_ok(k) or tour.get("here") != cur["spot"]:
+            tour["need_restart"] = True
+        else:
+            tour["step"] = "settle"
         save(game, tour)
         return
     tour["pending"] = {"knob": knob_id, "from": frm, "to": i, "dir": "raise" if i > frm else "lower"}

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.7 (being built), 2026-12-12: three new game packs (the feature round, part 4: OPT-004, OPT-005, OPT-006)
+
+- **The Darkness** (our PC port): levels opened by the developer menu's own jump at the start (five places, never the
+  three that sit black), VR Bench's pretend buttons past the title, the Game Bridge's own quit (the window close as a
+  fallback), the drawing size (`draw_resolution_scale_x/y`, 1 x 1 to 3 x 3) as the one lever: lower where busy, higher
+  where there is room.
+- **Resident Evil Village** (REFramework's VR): named saves only (a library you keep with `engine.cli saves keep`; each
+  swapped in where Load Game's first slot loads it, every save copied away first and put back proven by hash, given
+  the time of now so Steam Cloud keeps your own), VR Bench's buttons through the menus, the window close as its own
+  quit, REFramework's headset picture size as the lever. DLSS off and no eye lag are rules, never levers.
+- **Fallout: Tale of Two Wastelands VR**: report only. Each HD pack (NMC textures, both flora overhauls, the water,
+  our far-view LOD) is turned off for one test at the two worst spots and put back; the result says what it costs
+  where. Never removes a mod; only the `TTW VR - MCP` profile. Waits for a 32-bit frame meter and the real headset.
+- New in the toolbox for them: spots by a level given at the start, by a connector call the AI makes word for word,
+  and by named save; `vr_press` (VR Bench's buttons); quits through the Game Bridge or the game's own window; crash
+  logs that are a new file each run; a headset-only start script and environment; a Mod Organizer mod switch
+  (`mo2_mod`); the report-only survey phase. Every pack carries its game's `rules` and what is still `unchecked`.
+- Tests: `tests/reach_test.py` (33 checks) and the three packs in `tests/pack_test.py`.
+
 ## 0.1.6 (being built), 2026-12-12: setting kinds for our own-engine ports (the feature round, part 3: OPT-003)
 
 - Three new kinds of setting, so one pack style covers The Darkness, Condemned 2, Prototype and Hard Reset:

@@ -55,7 +55,7 @@ class Box:
 
     def _restore_swap_first(self):
         """At the toolbox's start: a save swap left in force (a stop, a crash) is put back before anything else."""
-        if not self.pack.get("swap_tool") or not G.swap_in_force(self.pack):
+        if not G.has_swap(self.pack) or not G.swap_in_force(self.pack):
             return None
         if self._running():
             return ("a save swap is still in force and the game is running: quit_game first, the saves are put back "
@@ -67,7 +67,7 @@ class Box:
 
     def _after_quit(self):
         """Once the game has closed: any save swap is put back at once (saves are out of place only while it runs)."""
-        if self.pack.get("swap_tool") and G.swap_in_force(self.pack):
+        if G.has_swap(self.pack) and G.swap_in_force(self.pack):
             ok, said = G.swap_end(self.pack)
             return said if ok else "the saves could NOT be put back: " + said
         return None
@@ -78,7 +78,7 @@ class Box:
         exe = P.exe_path(self.pack)
         if not exe:
             problems.append("the game is not found on this PC")
-        where = G.launcher(self.pack)
+        where = G.launcher(self.pack, headset)
         if not where:
             problems.append(f"the launcher ({self.pack.get('launch', {}).get('program')}) is not found")
         else:
@@ -136,7 +136,7 @@ class Box:
             raise Refused(f"the game is held by {who}: not launched")
         if not pre["ok"] or time.time() - pre["when"] > C.PREFLIGHT_FRESH_S:
             raise Refused("run preflight first (and fix what it says): " + "; ".join(pre.get("problems") or []))
-        where = G.launcher(self.pack)
+        where = G.launcher(self.pack, headset)
         miss = G.missing_vr_files(self.pack, where) if where else ["the launcher"]
         if miss:
             raise Refused("the VR files are not beside the launcher: " + ", ".join(miss) + ". Not launched")
@@ -148,7 +148,10 @@ class Box:
         t = self._tour()
         if t is not None and bool(t.get("headset")) != bool(headset):
             T.set_headset(self.game, headset)               # F-037: the result says which headset it measured with
-        G.launch(self.pack, where, headset)
+        try:
+            G.launch(self.pack, where, headset)
+        except RuntimeError as e:
+            raise Refused(str(e))
         up = G.wait_running(self.pack, True, C.LAUNCH_WAIT_S)
         say = ("the game is starting: walk to_play, then spot_arrived" if up
                else "the game did not start (a failed launch)")
@@ -196,10 +199,31 @@ class Box:
             raise Refused("there is no spot to reach now: call next_step")
         spot = SP.get(self.game, tour["at"])
         reach = spot["reach"]
-        if reach["kind"] == "save_slot":
+        if reach["kind"] != "launch_env":
+            G.set_launch_env(self.pack, {})          # a level jump is given only to the launch for its own spot
+        if reach["kind"] == "launch_env":
+            if self._running():
+                raise Refused(f"{spot['label']} is opened by the game itself at its start: quit_game first")
+            G.set_launch_env(self.pack, reach["value"])
+            return {"say": f"{spot['label']} is set for the next start (the game opens it by itself). Now: launch_game, "
+                           "walk to_play, spot_arrived", "to_play": self.pack.get("to_play")}
+        if reach["kind"] == "agent_call":
+            if not self._running():
+                raise Refused("this spot is reached through the game's connector, with the game running: launch_game "
+                              "and walk to_play first")
+            call = reach["value"]
+            return {"say": f"make exactly this call with the game's connector: {call.get('tool')} "
+                           f"{json.dumps(call.get('args') or {})}; when it has loaded, spot_arrived"
+                           + (f" ({call['say']})" if call.get("say") else ""),
+                    "call": call}
+        if reach["kind"] in ("save_slot", "named_save"):
             if self._running():
                 raise Refused("a save slot is swapped in only with the game closed, and the game is running: "
                               "quit_game first")
+            if G.swap_in_force(self.pack):          # the last spot's swap first: every save back, then this one
+                ok, said = G.swap_end(self.pack)
+                if not ok:
+                    raise Refused("the last spot's saves could not be put back: " + said)
             ok, said = G.swap_start(self.pack, reach["value"])
             if not ok:
                 raise Refused("the save swap did not work: " + said)
@@ -208,7 +232,7 @@ class Box:
         if reach["kind"] in ("console", "level_jump"):
             if not self._running():
                 raise Refused("a console jump needs the game running: launch_game first")
-            ok, said = G.console(self.game, str(reach["value"]))
+            ok, said = G.console(self.game, str(reach["value"]), self.pack)
             if not ok:
                 raise Refused(said)
             return {"say": f"sent '{reach['value']}': when it has loaded, spot_arrived"}
@@ -299,7 +323,7 @@ class Box:
         tour = T.load(self.game)
         if tour["spots"].get(tour["at"], {}).get("god"):
             raise Refused("god mode is already on at this spot")
-        ok, said = G.console(self.game, gm["console"])
+        ok, said = G.console(self.game, gm["console"], self.pack)
         if not ok:
             raise Refused(said)
         T.godmode_on(self.game)
@@ -359,6 +383,26 @@ class Box:
     def progress(self, doing=""):
         write_progress(self, doing)
         return {"say": "noted"}
+
+    def vr_press(self, button, seconds=0.2, hand="right"):
+        """One press of a pretend controller's button, or one push of its stick, through VR Bench: for packs whose way
+        into play is a VR menu (to_play steps "do": "vr_press")."""
+        if not (self.pack.get("launch") or {}).get("vrbench"):
+            raise Refused("this game's pack does not use VR Bench's buttons")
+        if not self._running():
+            raise Refused("the game is not running")
+        if button not in G.VR_BUTTONS and button not in G.VR_STICK:
+            raise Refused(f"'{button}' is not a button: one of {', '.join(G.VR_BUTTONS + tuple(G.VR_STICK))}")
+        if hand not in ("right", "left"):
+            raise Refused("hand is right or left")
+        try:
+            s = max(0.05, min(float(seconds), 3.0))
+        except (TypeError, ValueError):
+            raise Refused("seconds must be a number (0.05 to 3)")
+        ok, said = G.vr_press(self.game, button, s, hand)
+        if not ok:
+            raise Refused("the press did not go through VR Bench: " + said)
+        return {"say": f"pressed {button} ({hand} hand, {s:g} s)"}
 
     def wait(self, seconds=5):
         """A plain pause while the game loads: the AI has no clock of its own (added 2026-11-21, the first SH2 run:
@@ -421,6 +465,12 @@ TOOLS = {
              {"type": "object", "properties": {"why": {"type": "string"}}}),
     "wait": ("Pause for a few seconds (at most 30) while the game loads, then say whether it still runs.",
              {"type": "object", "properties": {"seconds": {"type": "number"}}, "required": ["seconds"]}),
+    "vr_press": ("One press of a pretend controller's button (a, b, x, y, menu, trigger, squeeze, stick_click) or one "
+                 "push of its stick (up, down, left, right), for a pack whose to_play steps say vr_press. Only while "
+                 "the game runs, only for packs that use VR Bench.",
+                 {"type": "object", "properties": {"button": {"type": "string"}, "seconds": {"type": "number"},
+                                                   "hand": {"type": "string", "enum": ["right", "left"]}},
+                  "required": ["button"]}),
     "progress": ("Tell the window what you are doing, in a few plain words.",
                  {"type": "object", "properties": {"doing": {"type": "string"}}}),
 }

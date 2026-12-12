@@ -1,6 +1,6 @@
 # The Optimizer
 
-> 🔧 **0.1.6, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.7, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
@@ -28,9 +28,9 @@ protects your PC is inside those tools: they refuse what is not allowed.
 
 ## What it needs
 
-> ⚠️ **Right now nobody outside our own PCs can run a tour.** The only game pack, Silent Hill 2, needs our own Silent
-> Hill 2 VR launcher, which is not released yet (see "Where it looks" below). You can install the app and look
-> around; a tour needs a game whose pack finds it.
+> ⚠️ **Right now a tour runs only on our own PCs.** Each game pack is written for a VR setup of ours (our Silent Hill 2
+> VR launcher, our The Darkness port, our Resident Evil Village mod setup, Tefa's Fallout modlist), none released yet
+> (see "Where it looks" below). You can install the app and look around; a tour needs a game whose pack finds it.
 
 - **Windows** (64-bit) and your own copy of the game. The frame meter only measures 64-bit games; nothing to set up
   for it.
@@ -47,7 +47,10 @@ protects your PC is inside those tools: they refuse what is not allowed.
 - **An AI agent that can use MCP tools.** Tested only with [Claude Code](https://claude.com/claude-code), which must be
   installed on this PC and signed in before you press Start. ⚠️ The AI's run uses **your own AI account**, and a full tour costs tokens like any long job. See **Which AI can run it** below.
 - **A game pack** for the game: one folder in `packs` (in the installed app, `%LOCALAPPDATA%\Programs\TheOptimizer\packs`)
-  saying how to launch it, how to quit it, where its settings live and how to reach its spots. The first pack is **Silent Hill 2** (the remake, in UEVR).
+  saying how to launch it, how to quit it, where its settings live and how to reach its spots. There are four:
+  **Silent Hill 2** (the remake, in UEVR), **The Darkness** (our PC port of the Xbox 360 game), **Resident Evil
+  Village** (REFramework's VR) and **Fallout: Tale of Two Wastelands** (TTWVR, report only: see below). Each pack lists
+  its game's rules (floors the tour never goes under) and every line that is still a guess.
 
 ### Where it looks
 
@@ -58,6 +61,17 @@ A game shows in the list only when its pack finds the game on this PC. The Silen
   folders: those are our own build folders, and you can ignore them). That launcher comes from our
   [Silent Hill 2 VR project](https://github.com/TefMeister/silent-hill-2-remake-vr); it is not released yet, so for
   now this pack mostly shows how a pack is made.
+
+The Darkness pack looks for our port's builds (`C:\NonSteam\the-darkness\build-home-xr-b*`, the newest one), the
+Village pack for the game in your Steam libraries (REFramework's VR files beside it) and for **named saves** you keep
+first (`python -m engine.cli saves keep resident-evil-village "<a name>"`: a tour starts only from named saves, never
+a slot number), the Fallout pack for Mod Organizer in `C:\Modlists\TTW VR`.
+
+**Fallout is report only:** it measures what each HD pack (textures, flora, water, the far view) costs at the worst
+places, by turning it off for one test and back on, and the result says keep, a smaller version, or without it. It
+never removes a mod and touches only its own profile. Two limits today: the game is 32-bit and the frame meter is
+64-bit only, and on the pretend headset TTWVR shows no 3D world, so this pack waits for a 32-bit meter and a run in the
+real headset.
 
 When the list is empty, the line at the bottom of the window names the packs whose game was not found.
 

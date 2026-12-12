@@ -36,6 +36,9 @@ def apply(game):
             lines.append(f"{k['label']}: not known, left as it is")
             continue
         val = str(k["steps"][i])
+        if k.get("report_only"):
+            lines.append(f"{k['label']}: measured only, left as it was (you decide: the result says what it costs)")
+            continue
         if k.get("keep") is None:
             lines.append(f"{k['label']}: {_value(k, i)} holds only while you re-apply it (the game forgets it at its "
                          f"next start)")
@@ -110,6 +113,7 @@ def result(game):
     for ln in tour.get("check_lines") or []:
         if "did not stick" in ln:
             lines.append(f"  ! {ln}")
+    lines += survey_lines(tour)
     cpu = [sid for sid in tour.get("processor") or [] if tour["spots"].get(sid, {}).get("last")]
     if cpu:
         lines += ["", "The processor is the limit here, so settings can't fix these:"]
@@ -134,6 +138,38 @@ def result(game):
     with open(os.path.join(C.game_dir(game), "result.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     return lines
+
+
+def survey_lines(tour):
+    """What each report-only setting (an HD pack, say) costs at the spots it was measured without; never a change."""
+    res = (tour.get("survey") or {}).get("results") or {}
+    if not res:
+        return []
+    knobs = {k["id"]: k for k in tour["knobs"]}
+    out = ["", "What each of these costs (each was turned off for one test, then put back; nothing was removed: "
+               "you decide):"]
+    for kid, spots in res.items():
+        k = knobs.get(kid, {"label": kid})
+        out.append(f"  {k['label']}:")
+        for sid, r in spots.items():
+            label = r.get("label") or sid
+            if r.get("not_measured"):
+                out.append(f"    {label}: not measured ({r['not_measured']})")
+                continue
+            w, wo = r.get("with"), r.get("without")
+            if not w or not wo or not w.get("fps") or not wo.get("fps"):
+                out.append(f"    {label}: not measured (too few frames)")
+                continue
+            ms = round(1000.0 / w["fps"] - 1000.0 / wo["fps"], 2)
+            if ms < C.SURVEY_KEEP_MS:
+                word = "costs almost nothing here: keep it"
+            elif ms < C.SURVEY_BIG_MS:
+                word = "costs some here: keep it, or a smaller version if this spot is short of frames"
+            else:
+                word = "costs a lot here: a smaller version, or going without it, would help most"
+            out.append(f"    {label}: {w['fps']:g} a second with it, {wo['fps']:g} without "
+                       f"(slowest 1%: {w['low1_fps']:g} / {wo['low1_fps']:g}); about {max(ms, 0):g} ms a frame: {word}")
+    return out
 
 
 def undo(game):

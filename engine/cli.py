@@ -21,6 +21,9 @@ the same day, without the part that changed settings while playing (Tefa: "pleas
     python -m engine.cli set <game> <knob> <step>    record a setting changed by hand in the game's own menu
     python -m engine.cli status <game>               every setting now and at the start, the last verdict
     python -m engine.cli undo <game>                 every changed file back as it was before the first change
+    python -m engine.cli saves keep <pack> "<name>" [--from <file>]
+                                                     keep a save under a name (a pack with named saves; game closed)
+    python -m engine.cli saves list <pack>           the named saves (each one is a spot the tour visits)
 
 THE LOOP: start -> (play, measure, next) until "locked". Launching and closing the game is the toolbox's job.
 """
@@ -458,6 +461,34 @@ def cmd_undo(argv):
     return 0
 
 
+def cmd_saves(argv):
+    """Named saves: keep one (copied from the game's save folder into the library), or list them."""
+    from engine import pack as PK
+    from engine import saves as SV
+    if len(argv) < 2 or argv[0] not in ("keep", "list"):
+        C.say('usage: python -m engine.cli saves keep <pack> "<name>" [--from <file>] | saves list <pack>')
+        return 2
+    pack = PK.load(argv[1])
+    try:
+        if argv[0] == "list":
+            names = SV.names(pack)
+            C.say(f"{len(names)} named save(s) for {pack['label']}: " + (", ".join(names) or "none yet"),
+                  f"the library: {SV.library(pack)}")
+            return 0
+        if len(argv) < 3:
+            C.say('usage: python -m engine.cli saves keep <pack> "<name>" [--from <file>]')
+            return 2
+        if C.game_running(PK.exe_path(pack) or pack["exe"]):
+            C.say("close the game first: a running game may still be writing its saves")
+            return 1
+        dest = SV.keep(pack, argv[2], arg(argv, "--from", None))
+        C.say(f"kept as '{argv[2]}' ({dest})")
+        return 0
+    except SV.SaveError as e:
+        C.say(f"optimizer: {e}")
+        return 1
+
+
 def main(argv):
     utf8_console()
     if not argv or argv[0] in ("-h", "--help", "help"):
@@ -467,6 +498,8 @@ def main(argv):
     simple = {"readers": cmd_readers, "profiles": cmd_profiles}
     if cmd in simple:
         return simple[cmd]()
+    if cmd == "saves":
+        return cmd_saves(rest)
     if cmd == "packs":
         return cmd_packs(rest)
     if cmd == "meter":

@@ -82,6 +82,39 @@ def main():
     check("SH2 builds" in sh2_find and "releases" in sh2_find,
           "the Silent Hill 2 pack also looks where the mod's releases are kept")
 
+    # the feature round's three packs (OPT-004/005/006): complete, with Tefa's rules and every guess written down
+    real = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs")
+    for name in ("the-darkness", "resident-evil-village", "fallout-ttw-vr"):
+        pk = json.load(open(os.path.join(real, name, "pack.json"), encoding="utf-8"))
+        pk["name"] = name
+        old = os.environ.get("OPTIMIZER_PACKS_DIR")
+        os.environ["OPTIMIZER_PACKS_DIR"] = real
+        probs = P.check(pk)
+        if old is None:
+            os.environ.pop("OPTIMIZER_PACKS_DIR")
+        else:
+            os.environ["OPTIMIZER_PACKS_DIR"] = old
+        check(not probs, f"{name}: the pack is complete" + (f" ({probs})" if probs else ""))
+        check(len(pk.get("rules") or []) >= 3 and pk.get("unchecked"),
+              f"{name}: Tefa's rules written in it, and what is still a guess")
+    dk = json.load(open(os.path.join(real, "the-darkness", "pack.json"), encoding="utf-8"))
+    check(dk["connector"]["kind"] == "game_bridge" and dk["quit"]["bridge_cmd"] == "quit"
+          and dk["spots_find"]["level_reach"] == "launch_env" and dk["launch"]["vrbench"],
+          "the-darkness: the Game Bridge, its own quit, levels given at the start, VR Bench's buttons")
+    check(not any(l["id"] in ("NY1_Orphanage", "NY2_Turkish", "NY2_Church") for l in dk["spots_find"]["levels"]),
+          "the-darkness: never the three levels that sit black (a texture file the game copy lacks)")
+    re8 = json.load(open(os.path.join(real, "resident-evil-village", "pack.json"), encoding="utf-8"))
+    check(re8.get("named_saves", {}).get("slot_file") == "data001Slot.bin" and not re8["spots_find"],
+          "resident-evil-village: spots are named saves only, never slot numbers")
+    check(any("DLSS stays off" in r for r in re8["rules"]) and all("AlternateFrame" not in k["key"]
+                                                                  for k in re8["settings"]["knobs"]),
+          "resident-evil-village: DLSS off is a rule; Alternate Frame Rendering is never a lever")
+    fo = json.load(open(os.path.join(real, "fallout-ttw-vr", "pack.json"), encoding="utf-8"))
+    check(all(k.get("report_only") and k["kind"] == "mo2_mod" for k in fo["settings"]["knobs"]),
+          "fallout-ttw-vr: every HD pack is report only (measured, never removed)")
+    check(all("TTW VR - MCP" in k["file"] for k in fo["settings"]["knobs"]) and "TTW VR - MCP" in fo["launch"]["args"],
+          "fallout-ttw-vr: only the 'TTW VR - MCP' profile, never Tefa's play profile")
+
     print("pack_test: " + ("all passed" if not fails else f"{fails} FAILED"))
     return 1 if fails else 0
 

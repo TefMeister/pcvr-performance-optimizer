@@ -66,8 +66,10 @@ def write_mcp_config(pack, target=None):
     servers = {"optimizer": {"command": sys.executable, "args": args, "env": env}}
     con = pack.get("connector") or {}
     cmd = os.path.expandvars(con.get("mcp_command") or "")
-    if con.get("mcp_name") and cmd and os.path.isfile(cmd):
-        servers[con["mcp_name"]] = {"command": cmd, "args": con.get("mcp_args") or []}
+    if cmd and not os.path.isfile(cmd):
+        cmd = shutil.which(cmd) or ""                 # a program on PATH ("python", "dotnet")
+    if con.get("mcp_name") and cmd:
+        servers[con["mcp_name"]] = {"command": cmd, "args": [os.path.expandvars(a) for a in con.get("mcp_args") or []]}
     path = os.path.join(d, "mcp.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump({"mcpServers": servers}, f, indent=1)

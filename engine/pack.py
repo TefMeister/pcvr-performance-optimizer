@@ -7,11 +7,18 @@ pack.json fields (every one is checked by check(); "say" lines are plain words f
   find_exe           where the game is: {"steam_app": <id>, "steam_folder": "<folder in steamapps/common>",
                      "rel": "<the program inside that folder>"} and/or {"globs": [...]}
   launch             {"program": <the launcher: a name found next to the game, in "find", or a pack tool>,
-                     "find": [globs], "args": [...], "args_headset": [...], "env": {...}}
+                     "find": [globs], "args": [...], "args_headset": [...], "env": {...},
+                     "env_sim": {...}, "env_headset": {...} (added for that run only; null takes a value away),
+                     "program_headset": <another launcher for a run in the real headset>,
+                     "vrbench": true (VR Bench is switched on for the game first: its menus need its buttons)}
   vr_files           files a VR launch needs, relative to the launcher's folder (launch is refused without them)
   to_play            the steps from launch to play: a list of {"do": "key"|"connector_call"|"wait"|"vr_trigger"|
                      "route", ...}, or a Menu-o-matiC route name
-  quit               the game's own quit: {"connector_console": "quit"} or {"route": "<name>"}; never a kill
+  quit               the game's own quit: {"connector_console": "quit"}, {"bridge_cmd": "quit"} (the Game Bridge),
+                     {"window_close": "<title start>"} (what its close button does) or {"route": "<name>"}; never a kill
+  named_saves        a library of named saves (engine/saves.py); spots are its names, never slot numbers
+  rules              Tefa's floors for the game in plain words (shown in the window, kept by the settings list)
+  unchecked          what in this pack is a guess not yet seen working in the game, each in plain words
   settings           the knob list, in the profile format (knobs.py: ini, json, console_script, ask, gsa_option,
                      live_cvar, toml, env_script, bridge_value), each knob with "keep": the file the game reads at
                      its start, or null = lives only while the game runs
@@ -73,7 +80,8 @@ def load(name):
 
 def check(pack):
     """Every problem in plain words; an empty list = the pack is complete."""
-    out = [say for key, say in REQUIRED if key not in pack or pack[key] in ("", [], {})]
+    out = [say for key, say in REQUIRED if (key not in pack or pack[key] in ("", [], {}))
+           and not (key == "spots_find" and pack.get("named_saves"))]
     if "godmode" not in pack:
         out.append("no god mode entry (null when the game has none)")
     knobs = (pack.get("settings") or {}).get("knobs") or []
@@ -125,7 +133,7 @@ def exe_path(pack):
     for g in fe.get("globs") or []:
         hits = glob.glob(os.path.expandvars(g))
         if hits:
-            return hits[0]
+            return max(hits, key=os.path.getmtime)        # several builds of a port: the newest one
     return None
 
 
@@ -140,5 +148,6 @@ def rows():
         p = load(name)
         probs = check(p)
         out.append({"name": name, "label": p.get("label", name), "installed": installed(p),
-                    "complete": not probs, "problems": probs})
+                    "complete": not probs, "problems": probs, "unchecked": len(p.get("unchecked") or []),
+                    "rules": p.get("rules") or []})
     return out

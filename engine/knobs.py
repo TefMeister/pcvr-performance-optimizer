@@ -16,6 +16,11 @@ Kinds of setting (a profile's "kind"):
                   added just before the line that starts the game
   bridge_value    a value that lives only in the running game, read and changed through our MCP Game Bridge (the
                   mod's own `bridge_var`); "live": "game_bridge"
+  mo2_mod         one mod switched on or off in a Mod Organizer 2 profile's modlist.txt ("+Name" on, "-Name" off);
+                  steps ["off", "on"]. Mod Organizer must be closed when it is changed (it rewrites the file)
+A knob with "report_only": true is never tuned and never applied: the tour measures the game without it at its worst
+spots (one test each, then puts it back) and the result says what it costs there; the person decides (Tefa
+2026-12-12, Fallout's HD packs: "it reports, Tefa decides").
 toml and env_script may set several keys with one step: "keys": ["draw_resolution_scale_x", "draw_resolution_scale_y"]
 and steps such as "2,3" (one value per key, in order).
 A knob with "live": "uevr_http" is read from, and may be sent to, the running game through the UEVR connector's local
@@ -121,6 +126,11 @@ def get_value(knob, game):
             if len(parts) == 2 and parts[0].lower() == knob["key"].lower():
                 val = parts[1].strip()
         return val
+    if kind == "mo2_mod":
+        for line in text.splitlines():
+            if line[1:].strip() == knob["key"] and line[:1] in "+-":
+                return "on" if line[0] == "+" else "off"
+        return None
     if kind in ("toml", "env_script"):
         find = _toml_find if kind == "toml" else _env_find
         vals = []
@@ -450,6 +460,17 @@ def set_value(knob, value, game, game_name):
         for k, v in (knob.get("also") or {}).items():
             _json_set(d, k, v)
         _write(path, json.dumps(d, indent=3) + nl)
+    elif kind == "mo2_mod":
+        if str(value) not in ("on", "off"):
+            raise SystemExit(f"optimizer: {knob['label']}: a mod is 'on' or 'off', not '{value}'")
+        lines, hit = (text or "").splitlines(), False
+        for i, line in enumerate(lines):
+            if line[1:].strip() == knob["key"] and line[:1] in "+-":
+                lines[i] = ("+" if value == "on" else "-") + line[1:]
+                hit = True
+        if not hit:
+            raise SystemExit(f"optimizer: {knob['label']}: no mod named '{knob['key']}' in {path}")
+        _write(path, nl.join(lines) + nl)
     elif kind == "toml":
         _write(path, _toml_set(text or "", knob, _split_value(value, len(_keys(knob))), nl))
     elif kind == "env_script":

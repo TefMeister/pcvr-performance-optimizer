@@ -52,6 +52,9 @@ LAUNCH_WAIT_S = 180              # a launch that shows no running game after thi
 PREFLIGHT_FRESH_S = 3600         # a launch needs a preflight that passed within the last hour
 CLAIM_FRESH_S = 12 * 3600        # a Lanes session's claim on a game counts for 12 hours (Lanes' own rule)
 SETTLE_MAX_S = 60                # waiting for a spot to settle gives up after a minute
+SURVEY_SPOTS_MAX = 2             # a report-only setting (an HD pack) is measured without it at the 2 worst spots
+SURVEY_KEEP_MS = 0.5             # costing less than this a frame at a spot: "costs almost nothing here"
+SURVEY_BIG_MS = 2.0              # costing more than this a frame: "costs a lot here"
 
 
 def base_dir():
@@ -146,7 +149,8 @@ def load_profile(name):
     return p
 
 
-KINDS = ("ini", "json", "console_script", "ask", "gsa_option", "live_cvar", "toml", "env_script", "bridge_value")
+KINDS = ("ini", "json", "console_script", "ask", "gsa_option", "live_cvar", "toml", "env_script", "bridge_value",
+         "mo2_mod")
 NO_FILE_KINDS = ("ask", "live_cvar", "bridge_value")   # a menu setting, or a value that lives only in the running game
 
 
@@ -172,6 +176,8 @@ def check_profile(p):
             out.append(f"{kid}: a {k.get('kind')} setting needs its file")
         if k.get("kind") == "bridge_value" and k.get("live") != "game_bridge":
             out.append(f"{kid}: a bridge_value setting is read and changed through the Game Bridge (live: game_bridge)")
+        if k.get("kind") == "mo2_mod" and [str(s) for s in steps] != ["off", "on"]:
+            out.append(f"{kid}: a mod's steps are [\"off\", \"on\"]")
         if k.get("keys"):
             if k.get("kind") not in ("toml", "env_script"):
                 out.append(f"{kid}: several keys at once only for toml and env_script settings")

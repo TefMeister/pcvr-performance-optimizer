@@ -13,7 +13,9 @@ import time
 import urllib.error
 import urllib.request
 
+from engine import bridge as BR
 from engine import pack as P
+from engine import saves as SV
 from engine import settings as C
 
 DETACHED = 0x00000008 | 0x00000200          # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: the game outlives us
@@ -30,9 +32,12 @@ def _x(text):
 
 
 # ---- finding things --------------------------------------------------------------------------------------------
-def launcher(pack):
-    """The launcher's full path, or None: the pack's search places, then beside the game, then inside the pack."""
-    la = pack.get("launch") or {}
+def launcher(pack, headset=False):
+    """The launcher's full path, or None: the pack's search places, then beside the game, then inside the pack. With
+    the real headset a pack may name its own launcher (program_headset: a start script without the pretend headset)."""
+    la = dict(pack.get("launch") or {})
+    if headset and la.get("program_headset"):
+        la["program"], la["find"] = la["program_headset"], la.get("find_headset") or []
     for g in la.get("find") or []:
         hits = glob.glob(_x(g))
         if hits:
@@ -81,7 +86,18 @@ def _base():
     return (os.environ.get("OPTIMIZER_UEVR_BASE") or "http://127.0.0.1:8899").rstrip("/")
 
 
+def _kind(pack):
+    """How the toolbox itself talks to the game: "uevr_http" (UEVR-MCP's local port, the default), "game_bridge" (our
+    MCP Game Bridge's pipe), or "none" (only the AI talks to the connector, through its own MCP tools)."""
+    return (pack.get("connector") or {}).get("kind", "uevr_http")
+
+
 def connector_up(pack):
+    if _kind(pack) == "game_bridge":
+        ok, _, _ = BR.request(P.exe_path(pack) or pack["exe"], "ping")
+        return ok
+    if _kind(pack) == "none":
+        return None                    # not known to the toolbox: the AI checks with the connector's own tools
     url = _x((pack.get("connector") or {}).get("check_url") or (_base() + "/api/console/cvar?name=r.ScreenPercentage"))
     try:
         with urllib.request.urlopen(url, timeout=C.NET_TIMEOUT_S):
@@ -92,9 +108,14 @@ def connector_up(pack):
         return False
 
 
-def console(game, line):
+def console(game, line, pack=None):
     """One console line to the running game through its connector. (ok, what it said)"""
     log(game, f"console: {line}")
+    if pack is not None and _kind(pack) == "game_bridge":
+        ok, lines, why = BR.request(P.exe_path(pack) or pack["exe"], line)
+        return ok, "; ".join(lines) or why
+    if pack is not None and _kind(pack) == "none":
+        return False, "the toolbox has no way to the game's console in this pack: the AI's connector does that"
     body = json.dumps({"command": line}).encode()
     req = urllib.request.Request(_base() + "/api/console/command", data=body,
                                  headers={"Content-Type": "application/json"}, method="POST")
@@ -110,9 +131,23 @@ def launch(pack, where, headset=False):
     la = pack.get("launch") or {}
     args = list(la.get("args_headset" if headset else "args") or [])
     cmd = ([sys.executable, where] if where.lower().endswith(".py") else [where]) + args
+    if where.lower().endswith(".ps1"):
+        cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", where] + args
     env = dict(os.environ)
     env.update({k: _x(str(v)) for k, v in (la.get("env") or {}).items()})
-    log(pack["name"], "launch: " + " ".join(cmd))
+    for k, v in ((la.get("env_headset") if headset else la.get("env_sim")) or {}).items():
+        if v is None:
+            env.pop(k, None)
+        else:
+            env[k] = _x(str(v))
+    spot_env = launch_env(pack)
+    env.update(spot_env)
+    if la.get("vrbench"):
+        ok, said = vrbench("start", pack)
+        log(pack["name"], f"launch: VR Bench on for the game first: {said}")
+        if not ok:
+            raise RuntimeError("VR Bench could not be switched on for the game (its menus need its buttons): " + said)
+    log(pack["name"], "launch: " + " ".join(cmd) + (f"  (the spot's values: {', '.join(spot_env)})" if spot_env else ""))
     kw = {"creationflags": DETACHED} if os.name == "nt" else {"start_new_session": True}
     subprocess.Popen(cmd, cwd=os.path.dirname(where), env=env, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
@@ -135,9 +170,22 @@ def quit_game(pack):
     exe = P.exe_path(pack) or pack["exe"]
     if not C.game_running(exe):
         return True, "the game was not running"
-    if q.get("connector_console"):
+    if q.get("bridge_cmd"):
+        log(pack["name"], f"quit: the game's own quit through the Game Bridge ({q['bridge_cmd']})")
+        ok, _, why = BR.request(exe, q["bridge_cmd"])
+        if not ok and q.get("window_close") is not None:
+            ok, why = close_window(exe, q.get("window_close") or None)
+            log(pack["name"], f"quit: the bridge did not answer, the game's own window was asked to close: {why}")
+        if not ok:
+            return False, f"the game's own quit could not be sent: {why}. Not killed: it is still running"
+    elif q.get("window_close") is not None:
+        ok, which = close_window(exe, q.get("window_close") or None)
+        log(pack["name"], f"quit: the game's own window asked to close ({which})")
+        if not ok:
+            return False, f"the game's own window could not be asked to close: {which}. Not killed: still running"
+    elif q.get("connector_console"):
         log(pack["name"], f"quit: the game's own quit through the connector ({q['connector_console']})")
-        ok, said = console(pack["name"], q["connector_console"])
+        ok, said = console(pack["name"], q["connector_console"], pack)
         if not ok:
             return False, f"the game's own quit could not be sent: {said}. Not killed: it is still running"
     elif q.get("route"):
@@ -147,12 +195,134 @@ def quit_game(pack):
     else:
         return False, "the pack has no quit of the game's own: not killed, still running"
     if wait_running(pack, False, C.QUIT_WAIT_S):
+        if (pack.get("launch") or {}).get("vrbench"):
+            ok, said = vrbench("stop", pack)
+            log(pack["name"], f"quit: VR Bench switched off again: {said}")
         return True, "the game closed by its own quit"
     return False, (f"the game is still running {C.QUIT_WAIT_S:g} s after its own quit. It was NOT killed; "
                    f"it needs the person")
 
 
-# ---- save swaps (the pack's own swapper) -----------------------------------------------------------------------
+# ---- a spot given at launch (a developer-menu level jump) --------------------------------------------------------
+def _env_file(pack):
+    return os.path.join(C.game_dir(pack["name"]), "launch_env.json")
+
+
+def set_launch_env(pack, values):
+    os.makedirs(C.game_dir(pack["name"]), exist_ok=True)
+    with open(_env_file(pack), "w", encoding="utf-8") as f:
+        json.dump(values or {}, f)
+
+
+def launch_env(pack):
+    try:
+        with open(_env_file(pack), encoding="utf-8") as f:
+            return {str(k): str(v) for k, v in json.load(f).items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+# ---- VR Bench: the pretend controllers' buttons (Lanes' VR Bench, TefMeister/vr-bench) -----------------------------
+def vrbench_dir():
+    """VR Bench's Python side: OPTIMIZER_VRBENCH, else Lanes' copy (the test branch first, then the installed plugin)."""
+    if os.environ.get("OPTIMIZER_VRBENCH"):
+        return os.environ["OPTIMIZER_VRBENCH"]
+    home = os.path.expanduser("~")
+    cands = [os.path.join(home, "github-backups", "_lanes-next-wt", "plugins", "lanes", "tools", "vrbench")]
+    cands += sorted(glob.glob(os.path.join(home, ".claude", "plugins", "cache", "lanes-plugin", "lanes", "*", "tools",
+                                           "vrbench")), reverse=True)
+    for c in cands:
+        if os.path.isfile(os.path.join(c, "vrbench.py")):
+            return c
+    return None
+
+
+def vrbench(action, pack):
+    """(ok, what it said) for `vrbench.py start <the game's program>` / `stop`."""
+    d = vrbench_dir()
+    if not d:
+        return False, "VR Bench is not on this PC (it comes with Lanes: github.com/TefMeister/lanes-plugin)"
+    args = [sys.executable, os.path.join(d, "vrbench.py"), action]
+    if action == "start":
+        args.append(P.exe_path(pack) or pack["exe"])
+    if os.environ.get("OPTIMIZER_FAKE_VRBENCH"):            # tests: nothing real is switched
+        return True, f"(pretend) vrbench {action}"
+    r = subprocess.run(args, capture_output=True, text=True, timeout=120)
+    said = (r.stdout + r.stderr).strip().splitlines()
+    return r.returncode == 0, said[-1] if said else ""
+
+
+VR_BUTTONS = ("a", "b", "x", "y", "menu", "trigger", "squeeze", "stick_click")
+VR_STICK = {"up": (0.0, 1.0), "down": (0.0, -1.0), "left": (-1.0, 0.0), "right": (1.0, 0.0)}
+_PRESS = """
+import sys, time
+sys.path.insert(0, sys.argv[1])
+import vb_input as I, vb_settings as S
+what, secs, side = sys.argv[2], float(sys.argv[3]), sys.argv[4]
+hand = S.HAND_LEFT if side == "left" else S.HAND_RIGHT
+STICK = {"up": (0.0, 1.0), "down": (0.0, -1.0), "left": (-1.0, 0.0), "right": (1.0, 0.0)}
+def put(on):
+    kw = {}
+    if what in STICK: kw["stick"] = list(STICK[what]) if on else [0.0, 0.0]
+    elif what in ("trigger", "squeeze"): kw[what] = 1.0 if on else 0.0
+    else: kw[what] = bool(on)
+    I.write(I.Input().mode(poses="pass", buttons="set").hand(hand, **kw))
+put(True); time.sleep(secs); put(False); time.sleep(0.15)
+"""
+
+
+def vr_press(game, button, seconds, hand):
+    """One press of a pretend controller's button (or one push of its stick), through VR Bench's input file."""
+    d = vrbench_dir()
+    if not d:
+        return False, "VR Bench is not on this PC"
+    log(game, f"vr_press: {button} {seconds:g} s {hand}")
+    if os.environ.get("OPTIMIZER_FAKE_VRBENCH"):
+        return True, f"(pretend) pressed {button}"
+    r = subprocess.run([sys.executable, "-c", _PRESS, d, button, str(seconds), hand], capture_output=True, text=True,
+                       timeout=seconds + 30)
+    return r.returncode == 0, (r.stderr.strip().splitlines() or ["pressed"])[-1]
+
+
+# ---- the game's own window -----------------------------------------------------------------------------------------
+def _pids(exe):
+    name = os.path.basename(exe or "")
+    if os.name != "nt" or not name:
+        return []
+    out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {name}", "/FO", "CSV", "/NH"], capture_output=True,
+                         text=True).stdout
+    return [int(ln.split('","')[1]) for ln in out.splitlines() if ln.lower().startswith('"' + name.lower())]
+
+
+def close_window(exe, title_start=None):
+    """Ask the game's own window to close (WM_CLOSE: what its close button does). Never the pretend headset's preview
+    window ("OpenXR Simulator ..."), which the same program owns. (asked, which window)"""
+    if os.environ.get("OPTIMIZER_FAKE_WINDOW_CLOSE") is not None:
+        return os.environ["OPTIMIZER_FAKE_WINDOW_CLOSE"] == "1", "(pretend) window"
+    import ctypes
+    import ctypes.wintypes as W
+    user32 = ctypes.windll.user32
+    pids, found = set(_pids(exe)), []
+
+    @ctypes.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
+    def each(hwnd, _):
+        pid = W.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value in pids and user32.IsWindowVisible(hwnd):
+            buf = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(hwnd, buf, 256)
+            t = buf.value
+            if t and not t.startswith("OpenXR Simulator") and (not title_start or t.startswith(title_start)):
+                found.append((hwnd, t))
+        return True
+    user32.EnumWindows(each, 0)
+    if not found:
+        return False, "no window of the game was found"
+    user32.PostMessageW(found[0][0], 0x0010, 0, 0)
+    return True, found[0][1]
+
+
+# ---- save swaps (the pack's own swapper, or the named-save library) ---------------------------------------------
 def _swap(pack, *args):
     tool = os.path.join(P.pack_dir(pack["name"]), pack.get("swap_tool") or "")
     if not pack.get("swap_tool") or not os.path.isfile(tool):
@@ -163,16 +333,32 @@ def _swap(pack, *args):
     return r.returncode == 0, said[-1] if said else ""
 
 
+def has_swap(pack):
+    return bool(pack.get("swap_tool") or pack.get("named_saves"))
+
+
 def swap_in_force(pack):
+    if pack.get("named_saves"):
+        return SV.in_force(pack)
     ok, said = _swap(pack, "status")
     return ok and "in force" in said and "no swap" not in said
 
 
 def swap_start(pack, slot):
+    if pack.get("named_saves"):
+        try:
+            return True, SV.start(pack, slot)
+        except (SV.SaveError, OSError) as e:
+            return False, str(e)
     return _swap(pack, "start", f"slot={slot}")
 
 
 def swap_end(pack):
+    if pack.get("named_saves"):
+        try:
+            return True, SV.end(pack)
+        except (SV.SaveError, OSError) as e:
+            return False, str(e)
     return _swap(pack, "end")
 
 
@@ -233,28 +419,50 @@ def _gone(name, seconds):
         time.sleep(0.25)
     return not _up(name)
 
-def _crash_log(pack):
-    return _x((pack.get("crash_signs") or {}).get("log") or "")
+def _crash_pattern(pack):
+    """The crash log's path, with {exe_dir} (a port's log sits beside its program) and %ENV% filled in."""
+    return C.expand((pack.get("crash_signs") or {}).get("log") or "", {"exe": P.exe_path(pack) or ""})
+
+
+def _is_pattern(p):
+    return any(c in p for c in "*?[")
 
 
 def _mark_log_start(pack):
-    path = _crash_log(pack)
-    size = os.path.getsize(path) if path and os.path.isfile(path) else 0
+    """Where the crash log stands at a launch: a file's size, or (a pattern: a game that starts a new log each run, or
+    rotates it) the time, so only what this run wrote is read."""
+    path = _crash_pattern(pack)
+    if _is_pattern(path):
+        m = {"pattern": path, "since": time.time() - 2}
+    else:
+        m = {"path": path, "from": os.path.getsize(path) if path and os.path.isfile(path) else 0}
+    os.makedirs(C.game_dir(pack["name"]), exist_ok=True)
     with open(os.path.join(C.game_dir(pack["name"]), "crashlog.json"), "w", encoding="utf-8") as f:
-        json.dump({"path": path, "from": size}, f)
+        json.dump(m, f)
+
+
+def _since_launch(m):
+    if "pattern" in m:
+        for p in sorted(glob.glob(m["pattern"]), key=os.path.getmtime):
+            if os.path.getmtime(p) >= m["since"]:
+                with open(p, encoding="utf-8", errors="replace") as f:
+                    yield f.read()
+        return
+    with open(m["path"], encoding="utf-8", errors="replace") as f:
+        f.seek(m["from"] if os.path.getsize(m["path"]) >= m["from"] else 0)
+        yield f.read()
 
 
 def crash_seen(pack):
     """The first crash-sign line written since the last launch, or None."""
+    signs = (pack.get("crash_signs") or {}).get("lines") or []
     try:
         with open(os.path.join(C.game_dir(pack["name"]), "crashlog.json"), encoding="utf-8") as f:
             m = json.load(f)
-        with open(m["path"], encoding="utf-8", errors="replace") as f:
-            f.seek(m["from"] if os.path.getsize(m["path"]) >= m["from"] else 0)
-            text = f.read()
+        for text in _since_launch(m):
+            for sign in signs:
+                if sign in text:
+                    return sign
     except (OSError, ValueError, KeyError):
         return None
-    for sign in (pack.get("crash_signs") or {}).get("lines") or []:
-        if sign in text:
-            return sign
     return None
