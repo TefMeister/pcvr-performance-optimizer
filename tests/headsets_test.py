@@ -28,10 +28,13 @@ def main():
                        "OPTIMIZER_NO_BEGONE": "1", "OPTIMIZER_GD": ""})
     from engine import headsets as H
     p = H.profiles()
-    check(set(p) == {"quest3", "quest2"}, "the first profiles: Quest 3 and Quest 2 (Tefa's two headsets)")
+    check({"quest3", "quest2"} <= set(p), "the first profiles: Quest 3 and Quest 2 (Tefa's two headsets)")
+    dr = p.get("pimax-dream-air") or {}
+    check(dr.get("per_eye") == [3840, 3552] and dr.get("rates") == [72, 90] and dr.get("public_specs_only")
+          and "pimax.com" in dr.get("source", ""), "the Pimax Dream Air from Pimax's public specs, marked as not measured")
     check(p["quest3"]["per_eye"] == [2064, 2208] and p["quest2"]["per_eye"] == [1832, 1920]
           and p["quest3"]["rates"] == p["quest2"]["rates"] == [72, 90, 120]
-          and all("meta.com" in v["source"] for v in p.values()), "their numbers, each from Meta's own page")
+          and all("meta.com" in p[k]["source"] for k in ("quest3", "quest2")), "their numbers, each from Meta's own page")
     check(H.match("Meta Quest 3") == "quest3" and H.match("Oculus Quest2") == "quest2" and H.match("Valve Index") is None,
           "a device or system name is matched to its profile")
 
@@ -69,6 +72,14 @@ def main():
     H.sim_apply("pretend", "quest3", 72)
     H.sim_restore("pretend")
     check(not os.path.exists(sim), "a pretend headset that had no settings file has none again")
+    open(sim, "w", encoding="utf-8").write(mine)
+    said = H.sim_apply("pretend", "pimax-dream-air", 90)
+    s = json.load(open(sim))
+    check(s["headset_profile"] == "quest3" and (s["render_width"], s["render_height"]) == (3840, 3552)
+          and s["fov_degrees"] == 102 and s["asymmetric_fov"] is False and "public specs" in said,
+          "a headset the simulator does not know: its full picture and a plain 102 degree view, said as public specs")
+    H.sim_restore("pretend")
+    check(open(sim, encoding="utf-8").read() == mine, "and put back after")
 
     # the runner hands the profile to the toolbox and the AI
     from runner import run

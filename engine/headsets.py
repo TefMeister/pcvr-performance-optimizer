@@ -117,15 +117,17 @@ def sim_apply(game, pid, target):
     if not os.path.isfile(_sim_backup(game)):
         with open(_sim_backup(game), "w", encoding="utf-8") as f:
             json.dump({"existed": text is not None, "text": text, "when": time.time()}, f)
-    cur.update({"headset_profile": p["sim_profile"], "render_width": p["per_eye"][0],
-                "render_height": p["per_eye"][1], "preview_fps": int(target)})
+    cur.update({"render_width": p["per_eye"][0], "render_height": p["per_eye"][1], "preview_fps": int(target)})
+    if p.get("sim_profile"):
+        cur["headset_profile"] = p["sim_profile"]       # one the simulator knows, measured
+    cur.update(p.get("sim") or {})                        # a headset it does not know: its view from public specs
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".optimizer-tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cur, f, indent=2)
     os.replace(tmp, path)
     return (f"the pretend headset is a {p['label']} for this run: {p['per_eye'][0]} x {p['per_eye'][1]} per eye at "
-            f"{int(target)} a second")
+            f"{int(target)} a second" + (" (from public specs, not measured)" if p.get("public_specs_only") else ""))
 
 
 def sim_restore(game):

@@ -242,6 +242,8 @@ def headset_lines(tour):
                     f"{'/'.join(map(str, p['rates']))} Hz; {p['connection']})"]
         if not tour.get("headset"):
             out.append("  the pretend headset was set to it for the run (its shape and full picture size), then put back")
+        if p.get("public_specs_only"):
+            out.append("  ! this profile is from the maker's public specs, not measured on the headset: " + p["public_note"])
     if seen.get("system") or seen.get("w"):
         out.append(f"  the run saw: {seen.get('system') or 'a headset with no name'}"
                    + (f", asking for {seen['w']} x {seen['h']} per eye" if seen.get("w") else "")

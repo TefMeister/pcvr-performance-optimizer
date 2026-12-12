@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.15 (being built), 2026-12-12: a headset from public specs: the Pimax Dream Air
+
+- Tefa: "is it possible to somehow simulate a different headset just based on public info about the headset specs?
+  especially for pimax dream air". A profile from Pimax's own pages: 3840 x 3552 per eye, 72 / 90 Hz, 102 degrees wide,
+  eye tracking, DisplayPort. The pretend headset does not know it, so it is given the full picture and a plain
+  102-degree view; the profile, the preflight and the result say it is from public specs, not measured, and that real
+  use (below the full panel, eye-tracked foveated rendering) is lighter: a pretend tour is the heavy case.
+- Profiles may now carry pretend-headset settings of their own (`sim`), for headsets the simulator has no profile for.
+
 ## 0.1.14 (being built), 2026-12-12: from a stranger's look at 0.1.12 (the Workshop PC; FAULTS F-390, F-391, F-392)
 
 - Learn: a grey hint in its box ("a game with no pack: its name"), tips on the box and the button, the empty-name hint
