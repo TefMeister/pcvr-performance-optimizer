@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.9 (being built), 2026-12-12: the stepping guard (the feature round, part 6: OPT-008)
+
+- A setting a pack marks `adds_eye_lag` or `adds_jitter` (alternate-eye rendering and the like) is never a lever: the
+  tour never touches it, faster or not, and the result says why.
+- Every measure now has a pacing number (`uneven_pct`: how often a frame took a very different time from the one
+  before; the same average frame rate can hide stepped motion). A change that raises it by 3 points or more is refused
+  and put back at once, even when it was faster, and never tried again.
+- When Lanes' BeG0nE is on the PC, its Camera Jitter verdict for the game's newest session is quoted in the result.
+- Tests: `tests/guard_test.py`.
+
 ## 0.1.8 (being built), 2026-12-12: "learn this game" (the feature round, part 5: OPT-007)
 
 - Type a new game's name in the window and press **Learn**: an AI drafts its game pack by itself from the game's notes

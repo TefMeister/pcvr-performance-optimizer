@@ -15,6 +15,7 @@ import os
 import time
 
 from engine import decide as D
+from engine import guard as GD
 from engine import knobs as K
 from engine import read as R
 from engine import settings as C
@@ -79,6 +80,7 @@ def begin(game, pack, build=None, headset=False, exe=None, target=None):
             "target": C.target_hz(target) if target is not None else float(pack.get("target", C.DEFAULT_TARGET_FPS)),
             "target_picked": target is not None, "settle": pack.get("settle", 5),
             "godmode": pack.get("godmode"), "has_connector": bool(pack.get("connector")),
+            "lanes_prefix": pack.get("lanes_prefix"),
             "knobs": knobs, "levels": levels, "start": dict(levels), "ceilings": {}, "live_read": False,
             "phase": "visiting", "round": 0, "lap_done": [], "at": None, "step": "reach", "spots": {},
             "tuning_spot": None, "processor": [], "tune_verdict": None, "pending": None, "revert": None,
@@ -236,7 +238,8 @@ def _tune(game, tour):
         tour["changes"].append({"note": f"{C.MAX_STEPS} changes and no settling: tuning stopped there"})
         _enter_final(tour)
         return None
-    knobs = [k for k in tour["knobs"] if k["id"] in tour["levels"] and not k.get("report_only")]
+    knobs = [k for k in tour["knobs"] if k["id"] in tour["levels"] and not k.get("report_only")
+             and not GD.never_lever(k)]
     live = [k for k in knobs if K.live_ok(k)]
     rest = [k for k in knobs if not K.live_ok(k)]
     v = tour["tune_verdict"]
@@ -360,6 +363,19 @@ def _tuned_result(tour, v, prev=None, rec=None):
     if not pend:
         return
     tour["changes"][-1]["result"] = v["result"]
+    bad, why = GD.stepped(prev, rec)
+    if bad:                                  # OPT-008: faster or not, a change that makes motion stepped is refused
+        tour["revert"] = {"knob": pend["knob"], "to": pend["from"], "why": "the stepping guard: " + why}
+        if pend["dir"] == "raise":
+            tour["ceilings"][pend["knob"]] = pend["to"]
+        else:
+            tour.setdefault("no_help", []).append(pend["knob"])
+        tour.setdefault("guarded", []).append({"knob": pend["knob"], "dir": pend["dir"], "why": why})
+        tour["changes"][-1]["result"] = "refused by the stepping guard: " + why
+        if prev:
+            tour["spots"][tour["at"]]["last"] = prev
+            tour["tune_verdict"] = prev["verdict"]
+        return
     if pend["dir"] == "raise" and v["result"] == "fails":
         tour["revert"] = {"knob": pend["knob"], "to": pend["from"], "why": "the raise did not hold"}
         tour["ceilings"][pend["knob"]] = pend["to"]

@@ -52,6 +52,8 @@ LAUNCH_WAIT_S = 180              # a launch that shows no running game after thi
 PREFLIGHT_FRESH_S = 3600         # a launch needs a preflight that passed within the last hour
 CLAIM_FRESH_S = 12 * 3600        # a Lanes session's claim on a game counts for 12 hours (Lanes' own rule)
 SETTLE_MAX_S = 60                # waiting for a spot to settle gives up after a minute
+GUARD_UNEVEN_PTS = 3.0           # the stepping guard: a change that makes 3 more frames in 100 uneven is refused,
+#                                  however much faster it is (Tefa: jitter and eye lag are never a price worth paying)
 SURVEY_SPOTS_MAX = 2             # a report-only setting (an HD pack) is measured without it at the 2 worst spots
 SURVEY_KEEP_MS = 0.5             # costing less than this a frame at a spot: "costs almost nothing here"
 SURVEY_BIG_MS = 2.0              # costing more than this a frame: "costs a lot here"

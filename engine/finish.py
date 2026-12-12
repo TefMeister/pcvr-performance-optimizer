@@ -8,6 +8,7 @@ it holds only while it is re-applied.
 import os
 import time
 
+from engine import guard as GD
 from engine import knobs as K
 from engine import read as R
 from engine import settings as C
@@ -51,6 +52,7 @@ def apply(game):
         lines.append(f"{k['label']}: {_value(k, i)} (written to where the game keeps it)")
     tour["applied"] = applied
     tour["apply_lines"] = lines
+    tour["begone"] = GD.begone_line(tour.get("lanes_prefix"))     # the game has closed: its session report is filed
     tour["phase"] = "done"
     T.save(game, tour)
     return lines
@@ -113,6 +115,14 @@ def result(game):
     for ln in tour.get("check_lines") or []:
         if "did not stick" in ln:
             lines.append(f"  ! {ln}")
+    knobs_by = {k["id"]: k for k in tour["knobs"]}
+    for g in tour.get("guarded") or []:
+        lines.append(f"  ! {knobs_by[g['knob']]['label']}: a {'raise' if g['dir'] == 'raise' else 'lowering'} was "
+                     f"refused by the stepping guard ({g['why']}) and put back")
+    for k in tour["knobs"]:
+        why = GD.never_lever(k)
+        if why:
+            lines.append(f"  {k['label']}: never changed: {why}")
     lines += survey_lines(tour)
     cpu = [sid for sid in tour.get("processor") or [] if tour["spots"].get(sid, {}).get("last")]
     if cpu:
@@ -134,6 +144,8 @@ def result(game):
                       "the pretend headset (OpenXR Simulator): its frame rate is close to, not the same as, a real "
                       "headset's"),
               "  " + (tour.get("connector_say") or "the connector's own cost was not measured")]
+    if tour.get("begone"):
+        lines.append("  " + tour["begone"])
     os.makedirs(C.game_dir(game), exist_ok=True)
     with open(os.path.join(C.game_dir(game), "result.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")

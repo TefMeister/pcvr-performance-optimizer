@@ -20,6 +20,7 @@ import time
 from engine import settings as C
 
 LATE_FACTOR = 1.5      # a frame that took over 1.5 target frames was late (the headset showed an old one)
+UNEVEN_SHARE = 0.25    # two frames in a row more than a quarter of a target frame apart: uneven pacing
 PCT = 100
 
 
@@ -69,6 +70,11 @@ def summarize(rows, target_fps):
     late = sum(1 for v in iv if v > late_ms)
     p99 = iv[min(len(iv) - 1, int(len(iv) * 0.99))]
     work = sorted(r.get("work_ms", 0) for r in frames)
+    # the stepping guard's number (OPT-008): how often a frame took a very different time from the one before it.
+    # Even pacing looks smooth; uneven pacing is what reads as stepped ("jittery": a quick jump while moving slowly)
+    # even at a good average. A frame differing by more than UNEVEN_SHARE of a target frame counts.
+    seq = [r["interval_ms"] for r in frames]
+    jumps = sum(1 for a, b in zip(seq, seq[1:]) if abs(b - a) > UNEVEN_SHARE * 1000.0 / target)
     secs = sum(iv) / 1000.0
     return {
         "frames": len(frames), "seconds": round(secs, 1),
@@ -81,6 +87,7 @@ def summarize(rows, target_fps):
         "target": round(target, 1),
         "work_p95_ms": round(work[min(len(work) - 1, int(len(work) * 0.95))], 2),
         "frame_ms": round(1000.0 / target, 2),
+        "uneven_pct": round(jumps * PCT / max(len(seq) - 1, 1), 2),
     }
 
 
