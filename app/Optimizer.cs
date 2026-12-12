@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.17";
+    public const string Version = "0.1.18";
     public static string TestDir;
 
     [STAThread]
@@ -51,6 +51,10 @@ class OptimizerUi : Form {
     // 0.1.5 (Tefa 2026-12-12: "there has to be option for the refresh rate up to 144"): the headset's refresh rate the
     // tour holds. The same list as the Python side's TARGETS_HZ (engine/settings.py); the runner refuses any other.
     static readonly int[] AllTargets = { 72, 80, 90, 100, 120, 144 };
+    static bool Standalone { get { return File.Exists(Path.Combine(Py.Root, "standalone.txt")); } }
+    readonly List<bool> packNoAi = new List<bool>();
+    readonly List<string> packNeedsAi = new List<string>();
+    bool NoAi() { return Standalone || agents.SelectedIndex == 1; }
     int[] Targets = AllTargets;
     // 0.1.13 (OPT-037, Tefa: "can the app also detect the connected headset and also there be a choice of a
     // button/dropdown list to select different headsets"): the headset a run is tuned for; the found one first.
@@ -86,7 +90,10 @@ class OptimizerUi : Form {
         games.DropDownStyle = ComboBoxStyle.DropDownList; games.Bounds = new Rectangle(70, 62, 330, 28);
         Place(new SkinLabel { Text = "AI", ForeColor = Text2, AutoSize = true }, 418, 66);
         agents.DropDownStyle = ComboBoxStyle.DropDownList; agents.Bounds = new Rectangle(444, 62, 250, 28);
-        agents.Items.AddRange(new object[] { "Claude Code", "other MCP agents (untested)" });
+        // 0.1.18 (OPT-050, Tefa: "there must be an option to download both AI assisted and standalone versions of the
+        // app"): "No AI" runs runner\standalone.py; the standalone download (a standalone.txt beside the app) has only it.
+        if (Standalone) agents.Items.Add("No AI (standalone)");
+        else agents.Items.AddRange(new object[] { "Claude Code", "No AI (standalone)", "other MCP agents (untested)" });
         agents.SelectedIndex = 0;
         foreach (var c in new[] { games, agents }) { c.BackColor = Color.FromArgb(24, 26, 34); c.ForeColor = Text1; c.FlatStyle = FlatStyle.Flat; }
 
@@ -141,6 +148,8 @@ class OptimizerUi : Form {
         stop.Click += (s, e) => Background("stopping (the game closes by its own quit, the saves go back) ...", "--stop");
         undo.Click += (s, e) => Background("putting every file back ...", "--undo");
         learn.Click += (s, e) => StartLearn();
+        agents.SelectedIndexChanged += (s, e) => RefreshNow();
+        if (Standalone) { learn.Visible = false; learnName.Visible = false; }
         share.Click += (s, e) => ShareTour();
         tip.SetToolTip(share, "Help improve PCVR Performance Optimizer: send this tour's result to the developer (you see it all first)");
         games.SelectedIndexChanged += (s, e) => { ShowLastTarget(); RefreshNow(); };
@@ -224,7 +233,7 @@ class OptimizerUi : Form {
     void LoadGames() {
         int code;
         string text = Py.Run("-m engine.cli packs --json", out code, 60000);
-        names.Clear(); games.Items.Clear(); ruleLines.Clear();
+        names.Clear(); games.Items.Clear(); ruleLines.Clear(); packNoAi.Clear(); packNeedsAi.Clear();
         var rows = Json.Arr(code == 0 ? Json.Parse(text.Trim()) : null);
         if (rows == null) { SetStatus("the game list could not be read: " + text.Trim()); RefreshNow(); return; }
         var notHere = new List<string>();   // 0.1.3: packs whose game is not on this PC, named in the status line
@@ -234,6 +243,9 @@ class OptimizerUi : Form {
             if (o != null && !Json.Bool(o["installed"])) { string l = Json.Str(o["label"]); int cut = l.IndexOf(" ("); notHere.Add(cut > 0 ? l.Substring(0, cut) : l); }
             if (o == null || !Json.Bool(o["installed"])) continue;
             names.Add(Json.Str(o["name"]));
+            packNoAi.Add(Json.Bool(Get(o, "standalone")));
+            var na = Json.Arr(Get(o, "needs_ai"));
+            packNeedsAi.Add(na != null && na.Count > 0 ? Json.Str(na[0]) : "");
             var rl = Json.Arr(Get(o, "rules"));
             var parts = new List<string>();
             if (rl != null) foreach (var x in rl) parts.Add(Json.Str(x));
@@ -241,6 +253,7 @@ class OptimizerUi : Form {
             double guesses = Json.Num(Get(o, "unchecked"), 0);
             string tag = Json.Bool(Get(o, "draft")) ? "  (draft: " + guesses + " lines to check)"
                        : Json.Bool(o["complete"]) ? "" : "  (its pack is incomplete)";
+            if (Standalone && !Json.Bool(Get(o, "standalone"))) tag += "  (needs the AI version)";
             games.Items.Add(Json.Str(o["label"]) + tag);
         }
         // a run left going (or cut off) is shown first: that is the game the person came back for
@@ -312,7 +325,11 @@ class OptimizerUi : Form {
         string res = game == null ? "" : ReadResult(game);
         if (result.Text != res) result.Text = res;
         bool idle = busy == null;
-        Enable(start, idle && game != null && !active);
+        int gi = games.SelectedIndex;
+        bool runnable = !NoAi() || (gi >= 0 && gi < packNoAi.Count && packNoAi[gi]);
+        Enable(start, idle && game != null && !active && runnable);
+        if (game != null && !active && !runnable && line.StartsWith("ready"))
+            line = "this game's pack still needs the AI: " + (gi >= 0 && gi < packNeedsAi.Count ? packNeedsAi[gi] : "");
         Enable(stop, idle && game != null && active);
         Enable(undo, idle && game != null && !active);
         Enable(share, idle && game != null && !active && res.Length > 0);
@@ -366,12 +383,19 @@ class OptimizerUi : Form {
     void StartRun() {
         string game = Game();
         if (game == null) return;
-        if (agents.SelectedIndex != 0) {
-            SetStatus("other AI agents are untested: add its command line to runner\\agents.json (its note says what it needs)");
+        string opts = (headset.Checked ? " --headset" : "") + " --target " + TargetHz()
+                      + (HeadsetId() != null ? " --headset-profile " + HeadsetId() : "");
+        if (NoAi()) {
+            Py.Start("runner\\standalone.py " + Py.Quote(game) + opts);
+            SetStatus("started with no AI at " + TargetHz() + " frames a second: it walks the game's pack by itself; you can walk away");
+            RefreshNow();
             return;
         }
-        Py.Start("runner\\run.py " + Py.Quote(game) + " --agent claude-code" + (headset.Checked ? " --headset" : "")
-                 + " --target " + TargetHz() + (HeadsetId() != null ? " --headset-profile " + HeadsetId() : ""));
+        if (agents.SelectedIndex != 0) {
+            SetStatus("other AI agents are untested: add its command line to runner\\agents.json (AGENTS.md says how)");
+            return;
+        }
+        Py.Start("runner\\run.py " + Py.Quote(game) + " --agent claude-code" + opts);
         SetStatus("started at " + TargetHz() + " frames a second: the AI launches the game and tours it; you can walk away");
         RefreshNow();
     }
@@ -457,6 +481,8 @@ class OptimizerUi : Form {
         sb.Append("],\"selected\":").Append(Json.Write(Game() ?? ""));
         sb.Append(",\"start_enabled\":").Append(start.Enabled ? "true" : "false");
         sb.Append(",\"stop_enabled\":").Append(stop.Enabled ? "true" : "false");
+        sb.Append(",\"standalone\":").Append(Standalone ? "true" : "false");
+        sb.Append(",\"agents\":").Append(agents.Items.Count);
         sb.Append(",\"share_enabled\":").Append(share.Enabled ? "true" : "false");
         sb.Append(",\"share_hwnd\":").Append(share.Handle.ToInt64());
         sb.Append(",\"rules\":").Append(Json.Write(rules.Text));

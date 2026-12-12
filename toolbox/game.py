@@ -154,9 +154,16 @@ def launch(pack, where, headset=False, extra_env=None):
                 json.dump({"when": time.time()}, f)
         if not ok:
             raise RuntimeError("VR Bench could not be switched on for the game (its menus need its buttons): " + said)
-    log(pack["name"], "launch: " + " ".join(cmd) + (f"  (the spot's values: {', '.join(spot_env)})" if spot_env else ""))
+    log(pack["name"], "launch: " + (cmd if isinstance(cmd, str) else " ".join(cmd)) + (f"  (the spot's values: {', '.join(spot_env)})" if spot_env else ""))
     script = where.lower().endswith((".ps1", ".bat", ".cmd"))
     kw = {"creationflags": NO_WINDOW if script else DETACHED} if os.name == "nt" else {"start_new_session": True}
+    if os.name == "nt" and not script and not where.lower().endswith(".py"):
+        # F-395 (the Village Stop test, 2026-12-12): a program started straight from here is a child of the runner,
+        # and Stop ends the runner's whole process tree, so the game was force-closed with it. Started through a
+        # short-lived `cmd /c start`, the game belongs to no one here: Stop can only close it by its own quit.
+        q = lambda c: f'"{c}"' if (" " in c or not c) else c
+        cmd = f'cmd /c start "" /D {q(os.path.dirname(where))} ' + " ".join(q(c) for c in cmd)   # one string: cmd's own
+        kw = {"creationflags": NO_WINDOW}                                                         # quoting, not Python's
     subprocess.Popen(cmd, cwd=os.path.dirname(where), env=env, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
     _mark_log_start(pack)
@@ -190,6 +197,11 @@ def quit_game(pack):
     elif q.get("window_close") is not None:
         ok, which = close_window(exe, q.get("window_close") or None)
         log(pack["name"], f"quit: the game's own window asked to close ({which})")
+        if not ok and wait_running(pack, False, C.QUIT_WAIT_S):
+            # 2026-12-12 (the Village Stop test): its window was already gone while the program was still closing
+            # (a quit asked a moment before): it closed by itself, so that is a quit, not a refusal
+            vrbench_off(pack)
+            return True, "the game closed (it was already closing by its own quit)"
         if not ok:
             return False, f"the game's own window could not be asked to close: {which}. Not killed: still running"
     elif q.get("connector_console"):
@@ -347,7 +359,9 @@ def close_window(exe, title_start=None):
             buf = ctypes.create_unicode_buffer(256)
             user32.GetWindowTextW(hwnd, buf, 256)
             t = buf.value
-            if t and not t.startswith("OpenXR Simulator") and (not title_start or t.startswith(title_start)):
+            # F-395: the preview's title changes ("[Screenshot saved -> ...] OpenXR Simulator - ..."), and closing the
+            # preview ends the whole program at once: anything naming the simulator is never the game's window
+            if t and "OpenXR Simulator" not in t and (not title_start or t.startswith(title_start)):
                 found.append((hwnd, t))
         return True
     user32.EnumWindows(each, 0)

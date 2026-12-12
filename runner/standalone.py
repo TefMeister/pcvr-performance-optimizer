@@ -26,38 +26,12 @@ from engine import pack as P  # noqa: E402
 from engine import settings as C  # noqa: E402
 from toolbox import tools  # noqa: E402
 
-RUNNABLE = ("wait", "vr_press", "wait_log", "snapshot", "loop")
-NEEDS_AI = ("connector_call", "key", "route", "vr_trigger")
 MAX_LAUNCH_FAILS = 3
 MAX_STEPS = 600                 # a tour that has not ended after this many steps stops (it never loops for ever)
 
 
 def problems(pack):
-    """Why this pack cannot run with no AI ([] = it can)."""
-    out = []
-
-    def walk(steps, where):
-        for s in steps or []:
-            do = s.get("do")
-            if do == "loop":
-                if not s.get("until_log") or not s.get("max"):
-                    out.append(f"{where}: a loop needs until_log and max")
-                walk(s.get("steps"), where + " (loop)")
-            elif do in NEEDS_AI and not s.get("optional"):
-                out.append(f"{where}: a '{do}' step needs the AI (its connector): {s.get('say', '')[:80]}")
-            elif do not in RUNNABLE + NEEDS_AI:
-                out.append(f"{where}: a '{do}' step is not known to the standalone runner")
-    to_play = pack.get("to_play")
-    if isinstance(to_play, str):
-        out.append("its way into play is a menu route name (needs a route player): not standalone yet")
-    else:
-        walk(to_play, "to_play")
-    sf = pack.get("spots_find") or {}
-    if sf.get("reach") == "agent_call" or sf.get("level_reach") == "agent_call":
-        out.append("its spots are reached by a connector call the AI makes")
-    if (pack.get("godmode") or {}).get("agent_call"):
-        out.append("its god mode is a connector call")
-    return out
+    return P.standalone_problems(pack)
 
 
 class Run:
@@ -143,7 +117,9 @@ class Run:
 
     def reach(self, st):
         if st.get("restart") and self.box._running():
-            self.call("quit_game")
+            r, err = self.call("quit_game")
+            if err:
+                return "the game did not close by its own quit: " + r.get("say", "")
         res, err = self.call("spot_reach")
         if err and "quit_game first" in res.get("say", ""):
             self.call("quit_game")
@@ -219,11 +195,17 @@ class Run:
                 self.call("connector_cost")
             elif do == "apply_all":
                 if self.box._running():
-                    self.call("quit_game")
-                self.call("apply_all")
+                    r, err = self.call("quit_game")
+                    if err:                         # the job's rule: a game that will not close needs the person
+                        return self.stop("the game did not close by its own quit: " + r.get("say", ""))
+                r, err = self.call("apply_all")
+                if err:
+                    return self.stop("the settings could not be written: " + r.get("say", ""))
             elif do == "finish":
                 if self.box._running():
-                    self.call("quit_game")
+                    r, err = self.call("quit_game")
+                    if err:
+                        return self.stop("the game did not close by its own quit: " + r.get("say", ""))
                 self.call("result")
                 self.progress("done")
                 return 0
@@ -251,7 +233,18 @@ def main(argv):
         print("this pack cannot run with no AI yet: " + "; ".join(probs))
         return 2
     r = Run(argv[0], target=_opt(argv, "--target"), profile=_opt(argv, "--headset-profile"), headset="--headset" in argv)
-    return r.run()
+    # the window's Stop works as for an AI run: it ends this process, then the toolbox's own stop quits the game
+    import json
+    run_file = os.path.join(C.game_dir(r.game), "agent", "run.json")
+    with open(run_file, "w", encoding="utf-8") as f:
+        json.dump({"pid": os.getpid(), "agent": "standalone", "headset": r.headset, "started": time.time()}, f)
+    try:
+        return r.run()
+    finally:
+        try:
+            os.remove(run_file)
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":

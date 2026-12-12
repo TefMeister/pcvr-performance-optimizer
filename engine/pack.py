@@ -114,6 +114,39 @@ def check(pack):
     return out
 
 
+# ---- standalone: can this pack run with no AI (runner/standalone.py)? -------------------------------------------
+RUNNABLE = ("wait", "vr_press", "wait_log", "snapshot", "loop")
+NEEDS_AI = ("connector_call", "key", "route", "vr_trigger")
+
+
+def standalone_problems(pack):
+    """Why this pack cannot run with no AI ([] = it can)."""
+    out = []
+
+    def walk(steps, where):
+        for s in steps or []:
+            do = s.get("do")
+            if do == "loop":
+                if not s.get("until_log") or not s.get("max"):
+                    out.append(f"{where}: a loop needs until_log and max")
+                walk(s.get("steps"), where + " (loop)")
+            elif do in NEEDS_AI and not s.get("optional"):
+                out.append(f"{where}: a '{do}' step needs the AI (its connector): {s.get('say', '')[:80]}")
+            elif do not in RUNNABLE + NEEDS_AI:
+                out.append(f"{where}: a '{do}' step is not known to the standalone runner")
+    to_play = pack.get("to_play")
+    if isinstance(to_play, str):
+        out.append("its way into play is a menu route name (needs a route player): not standalone yet")
+    else:
+        walk(to_play, "to_play")
+    sf = pack.get("spots_find") or {}
+    if sf.get("reach") == "agent_call" or sf.get("level_reach") == "agent_call":
+        out.append("its spots are reached by a connector call the AI makes")
+    if (pack.get("godmode") or {}).get("agent_call"):
+        out.append("its god mode is a connector call")
+    return out
+
+
 def _steam_libraries():
     if os.environ.get("OPTIMIZER_STEAM_LIBS") is not None:
         return [p for p in os.environ["OPTIMIZER_STEAM_LIBS"].split(os.pathsep) if p]
@@ -159,5 +192,6 @@ def rows():
         probs = check(p)
         out.append({"name": name, "label": p.get("label", name), "installed": installed(p),
                     "complete": not probs, "problems": probs, "unchecked": len(p.get("unchecked") or []),
-                    "draft": bool(p.get("draft")), "rules": p.get("rules") or []})
+                    "draft": bool(p.get("draft")), "rules": p.get("rules") or [],
+                    "standalone": not standalone_problems(p), "needs_ai": standalone_problems(p)})
     return out

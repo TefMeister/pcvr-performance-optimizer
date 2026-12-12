@@ -139,8 +139,8 @@
   }
  ],
  "quit": {
-  "window_close": "",
-  "say": "the game's main window is asked to close (its close button): gone in about 2 s, the process about 12 s later. A run that hangs cannot be quit by its own close: it is reported, never killed"
+  "window_close": "Resident Evil Village",
+  "say": "the game's main window (its title starts 'Resident Evil Village'; never the pretend headset's preview) is asked to close (its close button): gone in about 2 s, the process about 12 s later. A run that hangs cannot be quit by its own close: it is reported, never killed"
  },
  "settings": {
   "label": "Village in REFramework's VR: the headset picture size",

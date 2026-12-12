@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.18 (being built), 2026-12-12: two downloads, AI-assisted and Standalone; Village tested both ways (OPT-038, OPT-050)
+
+- **Standalone (no AI)** (Tefa: "make it into a standalone app ... that doesn't require AI to operate at all"; "there
+  must be an option to download both AI assisted and standalone versions of the app"): `runner/standalone.py` walks a
+  pack's way into play by fixed rules and drives the same toolbox, with the same safety rules, stopping safely at
+  anything it does not know. It runs packs whose way in is fully scripted: Resident Evil Village and The Darkness so
+  far; Silent Hill 2 and Fallout still need the AI, and the window says why.
+- **Two downloads:** `PCVRPerformanceOptimizer-AI-assisted-<v>.zip` (everything; its AI list now has "No AI
+  (standalone)" too) and `PCVRPerformanceOptimizer-Standalone-<v>.zip` (the same app that only runs with no AI: no AI
+  list, no Learn; games that need the AI are marked).
+- **Snapshots at the key points** (Tefa: "take snapshots of important key points"): the pretend headset's picture,
+  half size as PNG, in play at each spot, before each measure and at menu steps a pack marks; in the tour card.
+- Pack steps: `loop` (steps again until the game's log says something), `snapshot`, `"optional": true` checks.
+  Village and The Darkness were rewritten to be fully scripted.
+- **Village tested** on the pretend headset as a Quest 3: a whole tour with the AI and a whole tour with no AI (the
+  same verdict: the processor is the limit at the typewriter house), and Stop pressed three times mid-run.
+  `docs/tours/resident-evil-village.md`.
+- Fixed from those Stop tests (FAULTS F-395): Stop ended the runner's whole process tree and a game started straight
+  by the runner went with it; games now start through a short-lived go-between, so Stop can only close a game by its
+  own quit. The pretend headset's preview window (its title changes after a snapshot) is never taken for the game's.
+  A game already closing is waited for; the standalone runner stops cleanly when a quit is refused; the tour's file is
+  written again when Windows holds it a moment.
+- Tests: `tests/standalone_test.py` (the whole job with no AI against the pretend game), the window test checks both
+  downloads.
+
 ## 0.1.17 (being built), 2026-12-12: the Share button and the ways the picture is made (OPT-031, OPT-034)
 
 - **Share...** (Tefa: "help improve the optimizer by sharing the logs with the developer"): opt-in. It shows the exact

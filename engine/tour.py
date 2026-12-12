@@ -42,9 +42,15 @@ def load(game):
 
 def save(game, tour):
     os.makedirs(C.game_dir(game), exist_ok=True)
-    tmp = _path(game) + ".tmp"
+    tmp = _path(game) + f".{os.getpid()}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(tour, f, indent=1)
+    for i in range(10):                 # Windows may hold the file a moment (another process reading it): try again
+        try:
+            os.replace(tmp, _path(game))
+            return
+        except PermissionError:
+            time.sleep(0.2)
     os.replace(tmp, _path(game))
 
 

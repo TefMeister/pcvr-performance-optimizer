@@ -20,10 +20,16 @@ if ($hits) {
     exit 1
 }
 
-$zip = Join-Path $OutDir "PCVRPerformanceOptimizer-$Version.zip"
+$name = if ($Variant -eq "Standalone") { "PCVRPerformanceOptimizer-Standalone-$Version.zip" } else { "PCVRPerformanceOptimizer-AI-assisted-$Version.zip" }
+$zip = Join-Path $OutDir $name
+$marker = Join-Path $dist "standalone.txt"
+if ($Variant -eq "Standalone") {
+    "This copy of PCVR Performance Optimizer runs tours with no AI (runner\standalone.py). The AI-assisted download has both." | Set-Content -Encoding ascii $marker
+} elseif (Test-Path $marker) { Remove-Item $marker -Force }
 if (Test-Path $zip) { Remove-Item $zip -Confirm:$false }
 # forward slashes inside the zip (Compress-Archive on Windows PowerShell writes backslashes; some unzip tools warn)
 $pyzip = "import os,sys,zipfile`nd,z=sys.argv[1],sys.argv[2]`nwith zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED) as f:`n for b,_,fs in os.walk(d):`n  for n in sorted(fs):`n   full=os.path.join(b,n); f.write(full, os.path.relpath(full,d).replace(os.sep,'/'))"
 & python -I -c $pyzip $dist $zip
 if ($LASTEXITCODE -ne 0) { Write-Output "ZIP FAILED"; exit 1 }
+if (Test-Path $marker) { Remove-Item $marker -Force }      # dist itself stays the AI-assisted app
 Write-Output "ZIP OK: $zip ($((Get-Item $zip).Length) bytes, $((Get-ChildItem $dist -Recurse -File).Count) files)"

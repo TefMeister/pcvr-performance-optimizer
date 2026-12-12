@@ -3,7 +3,7 @@
 *Formerly "The Optimizer" (renamed 2026-12-12, 0.1.16: the old name was too broad). Its folders on your PC keep the
 old name, `TheOptimizer`, so earlier runs and their backups are still found.*
 
-> 🔧 **0.1.17, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.18, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
@@ -80,6 +80,13 @@ When the list is empty, the line at the bottom of the window names the packs who
 
 ## Get it
 
+**Two downloads, pick one:**
+- **AI-assisted** (`PCVRPerformanceOptimizer-AI-assisted-<version>.zip`): an AI agent (Claude Code) tours the game and
+  can handle surprises, learn a new game's pack, and run games whose way in needs it. It can also run with no AI.
+- **Standalone** (`PCVRPerformanceOptimizer-Standalone-<version>.zip`): no AI at all. It runs the games whose pack is
+  fully scripted (Resident Evil Village and The Darkness so far) by fixed rules, and stops safely at anything
+  unexpected. Nothing to sign in to, no tokens spent.
+
 Download the zip from [Releases](https://github.com/TefMeister/pcvr-performance-optimizer/releases), unzip it, right-click
 `install.ps1` and choose **Run with PowerShell** (the window waits for Enter at the end, so you can read what it did). It checks Python, copies the app to your programs folder, fetches the
 two menu helpers it uses (from [Lanes](https://github.com/TefMeister/lanes-plugin), unless Lanes is already on your PC)
@@ -146,6 +153,9 @@ please open an issue to say how it went.
 
 ## Where it has been used
 
+- **Resident Evil Village** (REFramework's VR), 2026-12-12, pretend headset set to a Quest 3: a whole tour with the AI
+  and one with no AI, the same verdict (the processor is the limit at the typewriter house), and Stop tested mid-run.
+  Notes: `docs/tours/resident-evil-village.md`.
 - **Silent Hill 2** (the remake, in UEVR): the first real runs, with the pretend headset and then a real one. Two town
   spots went from about 67 to an average of 72 frames a second after four changes; the processor turned out to be the
   ceiling there.

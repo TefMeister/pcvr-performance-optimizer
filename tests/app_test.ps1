@@ -80,6 +80,21 @@ Check ($s.last_action -match "stopped") "Stop runs the toolbox's own stop (quit 
 if (-not $p.WaitForExit(10000)) { Check $false "the window closes on a close message"; }
 else { Check $true "the window closes on a close message" }
 
+# the Standalone download (OPT-050): a copy of the app with standalone.txt beside it: only "No AI", Learn hidden
+$sa = Join-Path $t "standalone-app"
+Copy-Item -Recurse (Join-Path $root "dist") $sa
+"standalone" | Set-Content -Encoding ascii (Join-Path $sa "standalone.txt")
+$t2 = Join-Path $t "sa-run"; New-Item -ItemType Directory -Force $t2 | Out-Null
+$p2 = Start-Process -FilePath (Join-Path $sa "TheOptimizer.exe") -ArgumentList @("--test-dir", "`"$t2`"") -PassThru
+for ($i = 0; $i -lt 60 -and -not (Test-Path "$t2\window-state.json"); $i++) { Start-Sleep -Milliseconds 250 }
+Start-Sleep -Milliseconds 1500
+$s2 = Get-Content "$t2\window-state.json" -Raw | ConvertFrom-Json
+Check ($s2.standalone -and $s2.agents -eq 1) "the Standalone download: its window offers only No AI (OPT-050)"
+Check ($s2.games -contains "pretend") "the Standalone download lists a game whose pack runs with no AI"
+[Post]::PostMessage([IntPtr][long]$s2.main_hwnd, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+$p2.WaitForExit(10000) | Out-Null
+Check ($s.agents -eq 3) "the AI-assisted window offers Claude Code, No AI and other agents (OPT-050)"
+
 $after = Sums $real
 $same = ($before.Count -eq $after.Count) -and -not ($before.Keys | Where-Object { $before[$_] -ne $after[$_] })
 Check $same "no real file changed (checksums before and after)"
