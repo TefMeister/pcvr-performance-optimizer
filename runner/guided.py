@@ -168,7 +168,8 @@ class Guided:
             elif do == "connector_cost":
                 self.call("connector_cost")
             elif do == "apply_all":
-                if not self.ask_closed():
+                from engine import finish as F
+                if F.needs_write(self.game) and not self.ask_closed():     # nothing changed: no need to close
                     return 1
                 r, err = self.call("apply_all")
                 if err:

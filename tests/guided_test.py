@@ -194,7 +194,11 @@ def main():
     check(r["code"] == 0 and r["tour"].get("phase") == "done",
           f"the guided tour ended done (exit {r['code']}, phase {r['tour'].get('phase')}) {r['out'][-300:]}")
     check(p.refused_done, "DONE before the game drew was refused, the reason on the why line")
-    check(p.refused_closed, "CLOSED while the game still ran was refused")
+    closes = [l for l, _ in p.seen if l.startswith("Close the game")]
+    check(not closes or p.refused_closed, "CLOSED while the game still ran was refused (whenever closing was asked)")
+    check(bool(closes) == bool(r["tour"].get("applied")) or not closes,
+          f"closing was asked only when a setting file needed writing ({len(closes)} close step(s), "
+          f"written: {r['tour'].get('applied')})")
     check("WHERE IT STARTED" in (open(os.path.join(r["g"], "result.txt"), encoding="utf-8").read()
                                  if os.path.isfile(os.path.join(r["g"], "result.txt")) else ""), "the result is written")
     check(sha_dir(r["env"]["OPTIMIZER_PRETEND_SAVES"]) == r["before"], "every save untouched")

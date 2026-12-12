@@ -412,7 +412,7 @@ class Box:
         return {"say": T.load(self.game)["connector_say"]}
 
     def apply_all(self):
-        if self._running():
+        if self._running() and F.needs_write(self.game):
             raise Refused("the settings are written only with the game closed: quit_game first")
         lines = F.apply(self.game)
         return {"lines": lines, "say": "; ".join(lines)}

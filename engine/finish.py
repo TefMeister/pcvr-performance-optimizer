@@ -25,9 +25,22 @@ def _value(k, i):
     return K.shown(k, k["steps"][i])
 
 
+def needs_write(game):
+    """Would apply() write any file? (No: every setting is where it started, measured-only, a launch choice or a
+    live-only value.) Guided mode (OPT-070) then does not ask the person to close the game."""
+    tour = T.load(game)
+    for k in tour["knobs"]:
+        i = tour["levels"].get(k["id"])
+        if i is None or k.get("report_only") or k.get("kind") == "launch_choice" or k.get("keep") is None:
+            continue
+        if i != tour["start"].get(k["id"]):
+            return True
+    return False
+
+
 def apply(game):
     tour = T.load(game)
-    if C.game_running(tour["exe"]):
+    if C.game_running(tour["exe"]) and needs_write(game):
         return ["the game is still running: close it by its own quit first, then apply "
                 "(it could write its own settings over ours as it quits)"]
     lines, applied = [], {}

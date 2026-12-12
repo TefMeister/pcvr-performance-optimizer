@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.22, 2026-12-12: guided mode, from its first real run (OPT-070)
+
+- **Start the game (pretend headset)**: on a "Start the game" step, a button starts the game with the pretend headset
+  named for that start only (the design's one launch helper, pressed by you); everything else stays yours.
+- When the run changed nothing, it no longer asks you to close the game at the end ("nothing to write").
+- First real guided run: Resident Evil Village, the church, Quest 3 at 72 on the pretend headset: 78 a second, the
+  slowest frames limited by the processor, so no setting was changed; 2½ minutes, 1 game start.
+- Tests: `tests/apply_test.py`; the guided test presses the start button.
+
 ## 0.1.21, 2026-12-12: guided mode, you at the controls (OPT-070)
 
 - No AI now means **you at the controls** (Tefa: "only user at the controls, no robot or o-matic"). The window stays on
