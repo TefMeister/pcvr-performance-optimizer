@@ -10,6 +10,10 @@ drawing to the headset), CLOSED (accepted only when the game has gone), or Skip 
 kills the game, and never touches a save: the person loads their own.
 
     python runner/guided.py <pack> [--target 90] [--headset-profile quest3] [--headset]
+    python runner/guided.py <pack> --start-game [--headset-profile quest3]
+                                    the window's "Start the game (pretend headset)" button: starts the game with the
+                                    pretend headset named for this start only (and its headset profile); the person
+                                    does everything else (the design's one launch helper, pressed by the person)
 """
 import json
 import os
@@ -184,10 +188,19 @@ def _opt(argv, name):
     return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
 
 
+def start_game(pack_name, profile=None):
+    box = tools.Box(pack_name, profile=profile)
+    res, err = tools.call(box, "launch_game", {"headset": False})
+    print(("could not start the game: " if err else "") + res.get("say", ""))
+    return 1 if err or not res.get("launched") else 0
+
+
 def main(argv):
     if not argv or argv[0].startswith("-"):
         print(__doc__.strip())
         return 2
+    if "--start-game" in argv:
+        return start_game(argv[0], _opt(argv, "--headset-profile"))
     g = Guided(argv[0], target=_opt(argv, "--target"), profile=_opt(argv, "--headset-profile"),
                headset="--headset" in argv)
     run_file = os.path.join(C.game_dir(g.game), "agent", "run.json")

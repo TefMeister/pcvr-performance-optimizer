@@ -54,8 +54,11 @@ class Person:
             json.dump({"id": pid, "button": button}, f)
 
     def start_game(self):
-        from toolbox import tools
-        tools.Box("pretend").launch_game()
+        """The window's "Start the game (pretend headset)" button: runner/guided.py --start-game."""
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "runner", "guided.py"), "pretend", "--start-game"],
+                           env=dict(os.environ), capture_output=True, text=True, timeout=200)
+        self.start_said = r.stdout
+        self.start_presses = getattr(self, "start_presses", 0) + 1
 
     def close_game(self):
         from engine import pack as P
@@ -196,13 +199,14 @@ def main():
                                  if os.path.isfile(os.path.join(r["g"], "result.txt")) else ""), "the result is written")
     check(sha_dir(r["env"]["OPTIMIZER_PRETEND_SAVES"]) == r["before"], "every save untouched")
     check("taskkill" not in r["log"].lower(), "nothing was killed")
-    check("tool: launch_game" not in r["log"] and "tool: quit_game" not in r["log"],
-          "the runner never started or closed the game itself")
+    check(r["log"].count("tool: launch_game") == getattr(p, "start_presses", 0) and "tool: quit_game" not in r["log"],
+          "the game was only started by the person's button, and the runner never closed it")
     check(p.seen and p.seen[0][1].startswith("about ") and "game start" in p.seen[0][1],
           f"the first prompt says how many game starts to expect ({p.seen[0][1] if p.seen else ''!r})")
     check(any(l.startswith("Stand still") and "measuring" in l for l, _ in p.seen), "a measuring step was shown")
     check(p.seen and p.seen[-1][0].startswith("All done"), "the last prompt says all done")
     check(p.run_kind == "guided", "while it runs, the run says it is guided (for Stop)")
+    check("starting" in getattr(p, "start_said", ""), f"the start button's command starts the game ({getattr(p, 'start_said', '')[:120]!r})")
 
     r = one_run("close_while_measuring")
     p = r["person"]

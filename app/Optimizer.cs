@@ -68,7 +68,7 @@ class OptimizerUi : Form {
     // 0.1.21 (OPT-070, Tefa 2026-12-12: "only user at the controls ... optimizer must stay on top all the time, user then
     // follows instructions ... press button "DONE" ... press "CLOSED" and so on"): the guided run's step buttons; their
     // words come from the step (guide.json); a press is written to guide-answer.json for the runner to check.
-    readonly SkinButton guide1 = new SkinButton(), guide2 = new SkinButton();
+    readonly SkinButton guide1 = new SkinButton(), guide2 = new SkinButton(), startGame = new SkinButton();
     string guideId = null;
     readonly List<string> guideButtons = new List<string>();
     const string NoAiChoice = "No AI (you at the controls)", RunChoice = "You at the controls (no AI)";
@@ -172,6 +172,18 @@ class OptimizerUi : Form {
         guide1.Bounds = new Rectangle(770, 196, 150, 36); guide1.BackColor = Color.FromArgb(40, 120, 90); guide1.Tag = guide1.BackColor;
         guide2.Bounds = new Rectangle(930, 196, 170, 36); guide2.BackColor = Color.FromArgb(70, 74, 96); guide2.Tag = guide2.BackColor;
         Controls.Add(guide1); Controls.Add(guide2);
+        // the design's one launch helper: on a "Start the game" step, the person may press this instead of starting the
+        // game themselves; it names the pretend headset for that start only (no robot: nothing else is done)
+        startGame.Text = "Start the game (pretend headset)"; startGame.FlatStyle = FlatStyle.Flat; startGame.ForeColor = Color.White;
+        startGame.BackColor = Color.FromArgb(52, 58, 80); startGame.Tag = startGame.BackColor; startGame.Visible = false;
+        startGame.FlatAppearance.BorderColor = Color.FromArgb(78, 84, 106); startGame.Anchor = AnchorStyles.Right | AnchorStyles.Top;
+        startGame.Bounds = new Rectangle(770, 236, 330, 30);
+        startGame.Click += (s, e) => {
+            string game = Game(); if (game == null) return;
+            Py.Start("runner\\guided.py " + Py.Quote(game) + " --start-game" + (HeadsetId() != null ? " --headset-profile " + HeadsetId() : ""));
+            SetStatus("starting the game on the pretend headset ...");
+        };
+        Controls.Add(startGame);
         tip.SetToolTip(share, "Help improve PCVR Performance Optimizer: send this tour's result to the developer (you see it all first)");
         games.SelectedIndexChanged += (s, e) => { ShowLastTarget(); RefreshNow(); };
         timer.Interval = 1000;
@@ -361,7 +373,7 @@ class OptimizerUi : Form {
         guideButtons.Clear();
         if (g == null) {
             guideId = null;
-            guide1.Visible = guide2.Visible = false;
+            guide1.Visible = guide2.Visible = startGame.Visible = false;
             if (where.Font != WhereFont) { where.Font = WhereFont; GuideLayout(false); }
             if (TopMost) TopMost = false;
             return false;
@@ -375,6 +387,7 @@ class OptimizerUi : Form {
         guide1.Visible = guideButtons.Count > 0; guide2.Visible = guideButtons.Count > 1;
         if (guideButtons.Count > 0 && guide1.Text != guideButtons[0]) guide1.Text = guideButtons[0];
         if (guideButtons.Count > 1 && guide2.Text != guideButtons[1]) guide2.Text = guideButtons[1];
+        startGame.Visible = line.StartsWith("Start the game") && !headset.Checked;
         if (!TopMost) TopMost = true;
         return true;
     }
@@ -589,6 +602,7 @@ class OptimizerUi : Form {
         for (int i = 0; i < guideButtons.Count; i++) sb.Append(i > 0 ? "," : "").Append(Json.Write(guideButtons[i]));
         sb.Append("],\"guide_hwnds\":[").Append(guide1.Handle.ToInt64()).Append(",").Append(guide2.Handle.ToInt64()).Append("]");
         sb.Append(",\"topmost\":").Append(TopMost ? "true" : "false");
+        sb.Append(",\"start_game_visible\":").Append(startGame.Visible ? "true" : "false");
         sb.Append(",\"guide_line_right\":").Append(where.Right).Append(",\"guide_line_bottom\":").Append(where.Bottom);
         sb.Append(",\"guide_button_left\":").Append(guide1.Left).Append(",\"why_top\":").Append(last.Top);
         sb.Append(",\"guide_line_top\":").Append(where.Top).Append(",\"rules_bottom\":").Append(rules.Bottom);

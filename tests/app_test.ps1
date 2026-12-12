@@ -114,6 +114,7 @@ Check ($s3.guide_line_right -le $s3.guide_button_left -and $s3.guide_line_bottom
 Check ($s3.guide_line_top -ge $s3.rules_bottom -and $s3.why_bottom -le $s3.result_top) "guided: the step line starts below the rules line, the why line ends above the result box"
 Check ((($s3.guide_buttons) -join ",") -eq "DONE,Skip this place") "guided: the step's buttons are shown with its words"
 Check ($s3.topmost) "guided: the window stays on top while a guided run is going"
+Check ($s3.start_game_visible) "guided: on a 'Start the game' step, a button starts the game on the pretend headset"
 [Post]::PostMessage([IntPtr][long]$s3.guide_hwnds[0], 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 $ans = $null
 for ($i = 0; $i -lt 40 -and -not $ans; $i++) {
@@ -124,7 +125,7 @@ Check ($ans -and $ans.id -eq "t1" -and $ans.button -eq "DONE") "guided: pressing
 Remove-Item "$t3\optimizer\pretend\guide.json"
 Start-Sleep -Milliseconds 2000
 $s3 = Get-Content "$t3\window-state.json" -Raw | ConvertFrom-Json
-Check (-not $s3.topmost -and @($s3.guide_buttons).Count -eq 0) "guided: no step showing: the buttons go and the window is not on top"
+Check (-not $s3.topmost -and @($s3.guide_buttons).Count -eq 0 -and -not $s3.start_game_visible) "guided: no step showing: the buttons go and the window is not on top"
 [Post]::PostMessage([IntPtr][long]$s3.main_hwnd, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 $p3.WaitForExit(10000) | Out-Null
 
