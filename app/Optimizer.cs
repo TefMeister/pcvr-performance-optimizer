@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.7";
+    public const string Version = "0.1.8";
     public static string TestDir;
 
     [STAThread]
@@ -46,12 +46,14 @@ class OptimizerUi : Form {
     // 0.1.5 (Tefa 2026-12-12: "there has to be option for the refresh rate up to 144"): the headset's refresh rate the
     // tour holds. The same list as the Python side's TARGETS_HZ (engine/settings.py); the runner refuses any other.
     static readonly int[] Targets = { 72, 80, 90, 100, 120, 144 };
-    readonly SkinButton start = new SkinButton(), stop = new SkinButton(), undo = new SkinButton();
+    readonly SkinButton start = new SkinButton(), stop = new SkinButton(), undo = new SkinButton(), learn = new SkinButton();
+    readonly TextBox learnName = new TextBox();
     readonly SkinCheckBox headset = new SkinCheckBox();
     readonly TextBox result = new TextBox();
     readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
     readonly List<string> names = new List<string>();
     string lastAction = "", busy = null;
+    int learnTicks = -1;          // while a learn run goes: the game list is read again every 20 s, so its draft shows
 
     public OptimizerUi() {
         Text = "The Optimizer " + Program.Version;
@@ -86,6 +88,11 @@ class OptimizerUi : Form {
         foreach (int hz in Targets) target.Items.Add(hz + " frames a second (" + hz + " Hz)");
         target.SelectedIndex = 0;
         target.BackColor = Color.FromArgb(24, 26, 34); target.ForeColor = Text1; target.FlatStyle = FlatStyle.Flat;
+        // 0.1.8 (OPT-007, "learn this game"): a new game's name, and Learn: the AI drafts its pack from the game's notes
+        // and folders, every guess marked; the draft shows in the Game list as a draft.
+        learnName.Bounds = new Rectangle(712, 98, 188, 26); learnName.BackColor = Color.FromArgb(24, 26, 34);
+        learnName.ForeColor = Text1; learnName.BorderStyle = BorderStyle.FixedSingle;
+        Button(learn, "Learn", 912, Color.FromArgb(70, 60, 120)); learn.Top = 96;
 
         where.Font = new Font("Segoe UI Semibold", 12.5f); where.ForeColor = Accent; where.AutoSize = true;
         where.Location = new Point(20, 136);
@@ -97,14 +104,21 @@ class OptimizerUi : Form {
         result.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top | AnchorStyles.Bottom;
         status.ForeColor = Text2; status.AutoSize = true; status.Location = new Point(20, 390);
         status.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
-        Controls.AddRange(new Control[] { title, games, agents, target, start, stop, undo, headset, where, last, result, status });
+        Controls.AddRange(new Control[] { title, games, agents, target, learnName, learn, start, stop, undo, headset, where, last, result, status });
 
         start.Click += (s, e) => StartRun();
         stop.Click += (s, e) => Background("stopping (the game closes by its own quit, the saves go back) ...", "--stop");
         undo.Click += (s, e) => Background("putting every file back ...", "--undo");
+        learn.Click += (s, e) => StartLearn();
         games.SelectedIndexChanged += (s, e) => { ShowLastTarget(); RefreshNow(); };
         timer.Interval = 1000;
-        timer.Tick += (s, e) => RefreshNow();
+        timer.Tick += (s, e) => {
+            if (learnTicks >= 0 && ++learnTicks % 20 == 0 && busy == null) {
+                string keep = Game(); LoadGames();
+                int i = keep == null ? -1 : names.IndexOf(keep); if (i >= 0) games.SelectedIndex = i;
+            }
+            RefreshNow();
+        };
         Shown += (s, e) => { LoadGames(); timer.Start(); };
     }
 
@@ -148,7 +162,10 @@ class OptimizerUi : Form {
             if (o != null && !Json.Bool(o["installed"])) { string l = Json.Str(o["label"]); int cut = l.IndexOf(" ("); notHere.Add(cut > 0 ? l.Substring(0, cut) : l); }
             if (o == null || !Json.Bool(o["installed"])) continue;
             names.Add(Json.Str(o["name"]));
-            games.Items.Add(Json.Str(o["label"]) + (Json.Bool(o["complete"]) ? "" : "  (its pack is incomplete)"));
+            double guesses = Json.Num(Get(o, "unchecked"), 0);
+            string tag = Json.Bool(Get(o, "draft")) ? "  (draft: " + guesses + " lines to check)"
+                       : Json.Bool(o["complete"]) ? "" : "  (its pack is incomplete)";
+            games.Items.Add(Json.Str(o["label"]) + tag);
         }
         // a run left going (or cut off) is shown first: that is the game the person came back for
         int pick = 0;
@@ -267,6 +284,15 @@ class OptimizerUi : Form {
                  + " --target " + TargetHz());
         SetStatus("started at " + TargetHz() + " frames a second: the AI launches the game and tours it; you can walk away");
         RefreshNow();
+    }
+
+    void StartLearn() {
+        string name = learnName.Text.Trim();
+        if (name.Length < 3) { SetStatus("type the new game's name first (as it is called on Steam or its folder)"); return; }
+        if (agents.SelectedIndex != 0) { SetStatus("other AI agents are untested: see AGENTS.md"); return; }
+        Py.Start("runner\\run.py --learn " + Py.Quote(name));
+        learnTicks = 0;
+        SetStatus("learning " + name + ": the AI reads its notes and folders and drafts a pack (it shows in the Game list as a draft)");
     }
 
     void Background(string saying, string flag) {

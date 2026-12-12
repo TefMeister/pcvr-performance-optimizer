@@ -59,15 +59,24 @@ def packs_dir():
     return os.environ.get("OPTIMIZER_PACKS_DIR") or PACKS_DIR
 
 
+def drafts_dir():
+    """Packs an AI drafted ("learn this game"), waiting for a person's check: <OPTIMIZER_DIR>/drafts."""
+    return os.path.join(C.base_dir(), "drafts")
+
+
 def pack_dir(name):
-    return os.path.join(packs_dir(), name)
+    d = os.path.join(packs_dir(), name)
+    if not os.path.isfile(os.path.join(d, "pack.json")) and os.path.isfile(os.path.join(drafts_dir(), name, "pack.json")):
+        return os.path.join(drafts_dir(), name)
+    return d
 
 
 def list_packs():
-    d = packs_dir()
-    if not os.path.isdir(d):
-        return []
-    return sorted(n for n in os.listdir(d) if os.path.isfile(os.path.join(d, n, "pack.json")))
+    out = set()
+    for d in (packs_dir(), drafts_dir()):
+        if os.path.isdir(d):
+            out |= {n for n in os.listdir(d) if os.path.isfile(os.path.join(d, n, "pack.json"))}
+    return sorted(out)
 
 
 def load(name):
@@ -149,5 +158,5 @@ def rows():
         probs = check(p)
         out.append({"name": name, "label": p.get("label", name), "installed": installed(p),
                     "complete": not probs, "problems": probs, "unchecked": len(p.get("unchecked") or []),
-                    "rules": p.get("rules") or []})
+                    "draft": bool(p.get("draft")), "rules": p.get("rules") or []})
     return out

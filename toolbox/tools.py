@@ -100,6 +100,12 @@ class Box:
         notes.append(f"the pretend headset's picture size ({self.pack['picture']['w']} x {self.pack['picture']['h']}) "
                      "is not set by The Optimizer yet: it measures at the size the simulator is set to")
         notes.append("the collector: Lanes shelves the meter's files by itself when Lanes is installed")
+        guesses = self.pack.get("unchecked") or []
+        if self.pack.get("draft"):
+            notes.append(f"this is a DRAFT pack (an AI drafted it from the game's notes): {len(guesses)} line(s) are "
+                         "guesses a person has not checked yet; the result says so")
+        elif guesses:
+            notes.append(f"{len(guesses)} line(s) of this pack are not yet seen working in the game (its 'unchecked' list)")
         t = self._tour()
         if t and t.get("phase") == "done" and t.get("applied") and not t.get("check_lines"):
             notes += F.check_applied(self.game)

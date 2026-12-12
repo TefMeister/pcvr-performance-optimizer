@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.8 (being built), 2026-12-12: "learn this game" (the feature round, part 5: OPT-007)
+
+- Type a new game's name in the window and press **Learn**: an AI drafts its game pack by itself from the game's notes
+  (a notes folder, or Lanes' board, dossier and KNOWN.md files for the game), its own folders (Steam, AppData,
+  Documents\My Games: listed, small text files read) and, when named, a live connector's look-only tools
+  (`runner/connectors.json`). Nothing is launched or changed; it writes one draft (`<The Optimizer's folder>\drafts`).
+- Every field of the draft must say where it came from (a note, a folder, the connector, or a guess); every guess goes
+  on the draft's list of lines for a person to check by itself. The draft shows in the Game list as
+  "(draft: N lines to check)"; a tour of it says so in its preflight. `job/learn.md` is the learning job, for any AI.
+- Preflight also says when a finished pack still has lines not yet seen working (its `unchecked` list).
+- Tests: `tests/learn_test.py` (24 checks: the read-only rules, the guess marks, the server and the runner).
+
 ## 0.1.7 (being built), 2026-12-12: three new game packs (the feature round, part 4: OPT-004, OPT-005, OPT-006)
 
 - **The Darkness** (our PC port): levels opened by the developer menu's own jump at the start (five places, never the

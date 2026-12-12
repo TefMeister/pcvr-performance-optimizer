@@ -1,0 +1,18 @@
+{
+  "_say": "Live connectors a 'learn this game' run may be given (runner/run.py --learn <game> --connector <name>), each with only the tools that LOOK (none changes the game). Command lines use %VARIABLES% filled in on the PC that runs them.",
+  "uevr": {"label": "UEVR-MCP (elliotttate), for UEVR games", "get": "https://github.com/elliotttate/uevr-mcp",
+           "command": "%LOCALAPPDATA%\\Programs\\uevr-mcp\\bin\\UevrMcpServer.exe", "args": [],
+           "look_tools": ["uevr_get_status", "uevr_is_ready", "uevr_get_game_info", "uevr_get_cvar", "uevr_list_cvars",
+                          "uevr_vr_settings", "uevr_get_player"]},
+  "reframework": {"label": "RE Engine MCP (REFramework games)", "get": "the RE Engine MCP server and its REFramework plugin",
+                  "command": "dotnet", "args": ["%LOCALAPPDATA%\\Programs\\re-engine-mcp\\mcp-server\\bin\\Release\\net10.0\\McpServer.dll"],
+                  "look_tools": ["reframework_get_game_info", "reframework_summary", "reframework_get_player"]},
+  "game-bridge": {"label": "MCP Game Bridge (ours, built into a mod)", "get": "TefMeister/mcp-game-bridge-cubed (private for now)",
+                  "command": "python", "args": ["%USERPROFILE%\\github-backups\\mcp-game-bridge-cubed\\server\\bridge_mcp.py"],
+                  "look_tools": ["bridge_games", "bridge_connect", "bridge_info", "bridge_list", "bridge_get", "bridge_log"]},
+  "fnv": {"label": "fnv-mcp (HUNK2), Fallout: New Vegas", "get": "https://github.com/HUNK2/fnv-mcp",
+          "command": "%USERPROFILE%\\github-backups\\_outside\\fnv-mcp\\bridge\\.venv\\Scripts\\python.exe",
+          "args": ["%USERPROFILE%\\github-backups\\_outside\\fnv-mcp\\bridge\\run_mcp.py", "--project",
+                   "%USERPROFILE%\\github-backups\\_outside\\fnv-mcp\\bridge\\projects\\ttw-vr.json"],
+          "look_tools": ["fnv_status", "fnv_logs", "fnv_setting_info"]}
+}

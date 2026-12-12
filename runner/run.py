@@ -9,6 +9,11 @@
     python runner/run.py <pack> --stop                                 the Stop button: end the agent, then quit the
                                                                        game by its own quit and put every save back
     python runner/run.py <pack> --undo                                 the Undo button: every file put back as it was
+    python runner/run.py --learn "<game name>" [--notes <folder>] [--project <Lanes project>] [--connector <name>]
+                                                                       "learn this game": the AI drafts a pack from the
+                                                                       game's notes and folders (and a connector from
+                                                                       runner/connectors.json, look-only tools), every
+                                                                       guess marked; nothing is launched or changed
 
 It writes <OPTIMIZER_DIR>/<game>/agent/mcp.json (the two servers), starts the agent in that folder with job/job.md as
 its prompt, keeps everything the agent says in agent.log, and records the agent's process in run.json (the window
@@ -29,6 +34,7 @@ from engine import pack as P  # noqa: E402
 from engine import settings as C  # noqa: E402
 
 JOB = os.path.join(ROOT, "job", "job.md")
+LEARN_JOB = os.path.join(ROOT, "job", "learn.md")
 SERVER = os.path.join(ROOT, "toolbox", "server.py")
 HEADSET_LINE = "\n\n**This run: the person wears the real headset** (call `launch_game` with headset true).\n"
 SIM_LINE = "\n\n**This run: nobody wears the headset**; the pretend headset is used.\n"
@@ -102,6 +108,65 @@ def build(pack_name, agent="claude-code", headset=False, target=None):
     return cmd, prompt
 
 
+def connectors():
+    with open(os.path.join(HERE, "connectors.json"), encoding="utf-8") as f:
+        return {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+
+
+def build_learn(name, agent="claude-code", notes=None, project=None, connector=None):
+    """(the command, the prompt, the folder) for a "learn this game" run: the read-only learn toolbox, and a live
+    connector's look-only tools when one is named. Nothing is started."""
+    a = agents()[agent]
+    if not a.get("cmd"):
+        raise SystemExit(f"run: '{agent}' has no command line yet ({a.get('note', '')})")
+    slug = C.slug(name)
+    d = os.path.join(C.base_dir(), "drafts", slug + "-agent")
+    os.makedirs(d, exist_ok=True)
+    env = {k: v for k, v in os.environ.items() if k.startswith("OPTIMIZER_")}
+    env.setdefault("OPTIMIZER_DIR", C.base_dir())
+    args = [SERVER, "--learn", name] + (["--notes", os.path.abspath(notes)] if notes else []) + (
+        ["--project", project] if project else [])
+    servers = {"optimizer": {"command": sys.executable, "args": args, "env": env}}
+    allow = ["mcp__optimizer__*"]
+    if connector:
+        known = connectors()
+        if connector not in known:
+            raise SystemExit(f"run: no connector '{connector}' (known: {', '.join(known)})")
+        c = known[connector]
+        cmd = os.path.expandvars(c["command"])
+        cmd = cmd if os.path.isfile(cmd) else (shutil.which(cmd) or "")
+        if not cmd:
+            raise SystemExit(f"run: the connector {c['label']} is not on this PC ({c['get']})")
+        servers[connector] = {"command": cmd, "args": [os.path.expandvars(x) for x in c.get("args") or []]}
+        allow += [f"mcp__{connector}__{t}" for t in c["look_tools"]]
+    cfg = os.path.join(d, "mcp.json")
+    with open(cfg, "w", encoding="utf-8") as f:
+        json.dump({"mcpServers": servers}, f, indent=1)
+    program = shutil.which(a.get("program", "")) or a.get("program", "")
+    rep = {"{program}": program, "{mcp_config}": cfg, "{allow}": ",".join(allow)}
+    cmd = [rep.get(x, x) for x in a["cmd"]]
+    with open(LEARN_JOB, encoding="utf-8") as f:
+        prompt = f.read() + f"\n\n**The game to learn: {name}** (its draft pack will be named '{slug}')." + (
+            f" Its live connector is given to you: {connector} (look-only tools)." if connector else
+            " No live connector is given for this run.") + "\n"
+    return cmd, prompt, d
+
+
+def learn(name, agent, notes, project, connector):
+    cmd, prompt, d = build_learn(name, agent, notes, project, connector)
+    with open(os.path.join(d, "agent.log"), "a", encoding="utf-8") as log:
+        log.write(f"\n==== {time.strftime('%Y-%m-%d %H:%M:%S')} learn {name} with {agent}\n")
+        log.flush()
+        p = subprocess.Popen(cmd, cwd=d, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, text=True,
+                             encoding="utf-8")
+        p.stdin.write(prompt)
+        p.stdin.close()
+        code = p.wait()
+        log.write(f"\n==== the agent ended ({code})\n")
+    print(f"the draft (if the AI wrote one): {os.path.join(C.base_dir(), 'drafts', C.slug(name), 'pack.json')}")
+    return code
+
+
 def _run_file(game):
     return os.path.join(agent_dir(game), "run.json")
 
@@ -151,7 +216,23 @@ def stop(pack_name):
     return 0
 
 
+def _opt(argv, name):
+    return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
+
+
 def main(argv):
+    if "--learn" in argv:
+        try:
+            if "--show" in argv:
+                cmd, _, _ = build_learn(_opt(argv, "--learn"), _opt(argv, "--agent") or "claude-code",
+                                        _opt(argv, "--notes"), _opt(argv, "--project"), _opt(argv, "--connector"))
+                print(" ".join(f'"{c}"' if (" " in c or not c) else c for c in cmd))
+                return 0
+            return learn(_opt(argv, "--learn"), _opt(argv, "--agent") or "claude-code", _opt(argv, "--notes"),
+                         _opt(argv, "--project"), _opt(argv, "--connector"))
+        except SystemExit as e:
+            print(e)
+            return 2
     if not argv or argv[0].startswith("-"):
         print(__doc__.strip())
         return 2

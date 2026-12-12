@@ -1,6 +1,6 @@
 # The Optimizer
 
-> 🔧 **0.1.7, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.8, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
@@ -99,6 +99,11 @@ this repository (the source; the files below are not in the download zip):
    game by its own quit and puts your saves back.
 
 Tick **I'll wear the headset (the whole run)** to run with the real headset instead of the pretend one.
+
+**A game with no pack:** type its name beside **Learn** and press it. The AI reads the game's notes and folders and
+drafts a pack, marking every line it had to guess; the draft shows in the Game list as a draft. Check the marked
+lines (the pack's `unchecked` list) before trusting a tour of it. From the command line:
+`python runner/run.py --learn "<game>" [--notes <folder>] [--connector uevr|reframework|game-bridge|fnv]`.
 
 ## Windows says "Unknown Publisher"
 
