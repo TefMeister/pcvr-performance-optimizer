@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """run.py - starts the AI agent on the job, with only The Optimizer's toolbox and the game's connector.
 
-    python runner/run.py <pack> [--agent claude-code] [--headset]     run the job (waits until the agent ends)
+    python runner/run.py <pack> [--agent claude-code] [--headset] [--target 90]
+                                                                       run the job (waits until the agent ends); the
+                                                                       target is the headset's refresh rate (72, 80, 90,
+                                                                       100, 120 or 144; default: the pack's, else 72)
     python runner/run.py <pack> --show                                 print the command it would run, start nothing
     python runner/run.py <pack> --stop                                 the Stop button: end the agent, then quit the
                                                                        game by its own quit and put every save back
@@ -40,12 +43,27 @@ def agent_dir(game):
     return os.path.join(C.game_dir(game), "agent")
 
 
-def write_mcp_config(pack):
+def target_line(t):
+    return (f"\n**This run's target: {t:g} frames a second** (the headset's refresh rate, picked by the person; the "
+            "toolbox already knows it: you never change it).\n")
+
+
+def last_target(game):
+    """The target last picked for this game (the window shows it again), or None."""
+    try:
+        with open(os.path.join(C.game_dir(game), "target.json"), encoding="utf-8") as f:
+            return C.target_hz(json.load(f)["target"])
+    except (OSError, ValueError, KeyError, SystemExit):
+        return None
+
+
+def write_mcp_config(pack, target=None):
     d = agent_dir(pack["name"])
     os.makedirs(d, exist_ok=True)
     env = {k: v for k, v in os.environ.items() if k.startswith("OPTIMIZER_")}
     env.setdefault("OPTIMIZER_DIR", C.base_dir())
-    servers = {"optimizer": {"command": sys.executable, "args": [SERVER, "--pack", pack["name"]], "env": env}}
+    args = [SERVER, "--pack", pack["name"]] + (["--target", f"{target:g}"] if target else [])
+    servers = {"optimizer": {"command": sys.executable, "args": args, "env": env}}
     con = pack.get("connector") or {}
     cmd = os.path.expandvars(con.get("mcp_command") or "")
     if con.get("mcp_name") and cmd and os.path.isfile(cmd):
@@ -66,17 +84,19 @@ def allow_patterns(pack):
     return out
 
 
-def build(pack_name, agent="claude-code", headset=False):
+def build(pack_name, agent="claude-code", headset=False, target=None):
     """(the command, the prompt) for one run; nothing is started."""
     pack = P.load(pack_name)
+    picked = C.target_hz(target) if target is not None else None      # the toolbox is told only a picked one
+    target = picked or float(pack.get("target", C.DEFAULT_TARGET_FPS))
     a = agents()[agent]
     if not a.get("cmd"):
         raise SystemExit(f"run: '{agent}' has no command line yet ({a.get('note', '')})")
     program = shutil.which(a.get("program", "")) or a.get("program", "")
-    rep = {"{program}": program, "{mcp_config}": write_mcp_config(pack), "{allow}": ",".join(allow_patterns(pack))}
+    rep = {"{program}": program, "{mcp_config}": write_mcp_config(pack, picked), "{allow}": ",".join(allow_patterns(pack))}
     cmd = [rep.get(x, x) for x in a["cmd"]]
     with open(JOB, encoding="utf-8") as f:
-        prompt = f.read() + (HEADSET_LINE if headset else SIM_LINE)
+        prompt = f.read() + (HEADSET_LINE if headset else SIM_LINE) + target_line(target)
     return cmd, prompt
 
 
@@ -84,11 +104,15 @@ def _run_file(game):
     return os.path.join(agent_dir(game), "run.json")
 
 
-def run(pack_name, agent, headset):
-    cmd, prompt = build(pack_name, agent, headset)
+def run(pack_name, agent, headset, target=None):
+    cmd, prompt = build(pack_name, agent, headset, target)
     d = agent_dir(pack_name)
+    if target is not None:
+        with open(os.path.join(C.game_dir(pack_name), "target.json"), "w", encoding="utf-8") as f:
+            json.dump({"target": C.target_hz(target)}, f)
     log = open(os.path.join(d, "agent.log"), "a", encoding="utf-8")
-    log.write(f"\n==== {time.strftime('%Y-%m-%d %H:%M:%S')} {agent} {'headset' if headset else 'pretend headset'}\n")
+    log.write(f"\n==== {time.strftime('%Y-%m-%d %H:%M:%S')} {agent} {'headset' if headset else 'pretend headset'}"
+              f"{f', target {float(target):g}' if target else ''}\n")
     log.flush()
     p = subprocess.Popen(cmd, cwd=d, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, text=True,
                          encoding="utf-8")
@@ -131,6 +155,11 @@ def main(argv):
         return 2
     pack = argv[0]
     agent = argv[argv.index("--agent") + 1] if "--agent" in argv else "claude-code"
+    target = argv[argv.index("--target") + 1] if "--target" in argv and argv.index("--target") + 1 < len(argv) else None
+    if "--last-target" in argv:                 # the window asks which target was picked last for this game
+        t = last_target(pack)
+        print(f"{t:g}" if t else "")
+        return 0
     if "--stop" in argv:
         return stop(pack)
     if "--undo" in argv:
@@ -139,10 +168,14 @@ def main(argv):
             print(line)
         return 0
     if "--show" in argv:
-        cmd, _ = build(pack, agent, "--headset" in argv)
+        cmd, _ = build(pack, agent, "--headset" in argv, target)
         print(" ".join(f'"{c}"' if (" " in c or not c) else c for c in cmd))
         return 0
-    return run(pack, agent, "--headset" in argv)
+    try:
+        return run(pack, agent, "--headset" in argv, target)
+    except SystemExit as e:
+        print(e)
+        return 2
 
 
 if __name__ == "__main__":

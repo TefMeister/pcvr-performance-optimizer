@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.5 (being built), 2026-12-12: the refresh-rate target (the feature round, part 2: OPT-002)
+
+- **Target** in the window: 72, 80, 90, 100, 120 or 144 frames a second (Tefa: "there has to be option for the refresh
+  rate up to 144"). The tour holds the picked rate instead of a fixed 72; the AI's prompt, the toolbox (its server
+  line), preflight, the progress line ("holding 90 a second"), every verdict and the result say it. The window
+  remembers the last pick per game. Any other number is refused in plain words.
+- The result says when the headset ran slower than the target (it cannot show more frames than its own rate).
+- README: the target, why Windows may say "Unknown Publisher", and how to take The Optimizer off (FAULTS F-382).
+- Faults about The Optimizer now go on its own board (`the-optimizer`, feature IDs OPT-...; part 1, OPT-001).
+- Tests: `tests/target_test.py` (21 checks); the window test checks the picker.
+
 ## 0.1.4 (being built), 2026-12-12: from the stranger re-test of 0.1.3 (the Workshop PC)
 
 - The "no game" line is short enough to be shown whole (0.1.3's was cut off before it said where to look).

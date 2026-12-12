@@ -37,7 +37,7 @@ $t = Join-Path ([IO.Path]::GetTempPath()) ("optimizer-app-" + [Guid]::NewGuid().
 New-Item -ItemType Directory -Force "$t\packs", "$t\home", "$t\optimizer\pretend" | Out-Null
 Copy-Item -Recurse "$root\tests\packs\pretend" "$t\packs\pretend"
 New-Item -ItemType File "$t\home\pretend_game.exe" | Out-Null
-'{"game": "pretend", "label": "The pretend game", "phase": "visiting", "round": 0, "at": "slot1", "at_label": "save slot 1 (not named yet)", "step": "look", "spots_total": 3, "spots_done": 1, "doing": "measuring", "last": "", "when": "2026-11-21 20:00:00"}' |
+'{"game": "pretend", "label": "The pretend game", "phase": "visiting", "round": 0, "at": "slot1", "at_label": "save slot 1 (not named yet)", "step": "look", "target": 90, "spots_total": 3, "spots_done": 1, "doing": "measuring", "last": "", "when": "2026-11-21 20:00:00"}' |
     Set-Content -Encoding UTF8 "$t\optimizer\pretend\progress.json"
 $real = @("$root\packs", "$root\job", "$root\engine", "$root\toolbox", "$root\runner", "$env:LOCALAPPDATA\TheOptimizer")
 $before = Sums $real
@@ -58,6 +58,8 @@ $ver = ([regex]::Match((Get-Content (Join-Path $root "app\Optimizer.cs") -Raw), 
 Check ($s.title -eq "The Optimizer $ver") "the title says the version ($ver, read from the app's source)"
 Check ($s.selected -eq "pretend" -and $s.stop_enabled -and -not $s.start_enabled) "reopen_finds_running_run: the run left going is shown, Stop is on, Start is off"
 Check ($s.progress -match "save slot 1" -and $s.progress -match "2 of 3") "reopen_finds_running_run: it shows where the run is"
+Check (($s.targets -join ",") -eq "72,80,90,100,120,144") "the Target picker offers 72, 80, 90, 100, 120 and 144 (OPT-002)"
+Check ($s.progress -match "holding 90 a second") "a run going says the target it holds (OPT-002)"
 
 # Stop, pressed by a posted message (BM_CLICK), never the real mouse
 [Post]::PostMessage([IntPtr][long]$s.stop_hwnd, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null

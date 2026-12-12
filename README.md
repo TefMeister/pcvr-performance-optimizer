@@ -1,11 +1,11 @@
 # The Optimizer
 
-> 🔧 **0.1.4, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.5, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
-The Optimizer: an app that finds the best-looking settings a PC VR game can hold at 72 frames a second. You pick the
-game; an AI agent launches it, visits its heaviest spots, measures and tunes, then leaves the best settings in place.
+The Optimizer: an app that finds the best-looking settings a PC VR game can hold at your headset's frame rate (72, 80,
+90, 100, 120 or 144 frames a second, picked in the window). You pick the game; an AI agent launches it, visits its heaviest spots, measures and tunes, then leaves the best settings in place.
 Built and tested with Claude Code; other AI agents that can use MCP tools should work but are untested.
 
 ## What it does
@@ -75,7 +75,9 @@ this repository (the source; the files below are not in the download zip):
 
 1. Make sure the game's VR mod and its live connector are installed and work (for Silent Hill 2: the VR mod's own
    launcher and [UEVR-MCP](https://github.com/elliotttate/uevr-mcp)), and that Steam is running.
-2. Open **The Optimizer**, pick the game and the AI, press **Start**, and walk away. The middle line says where the run
+2. Open **The Optimizer**, pick the game, the AI and the **Target** (your headset's refresh rate: 72, 80, 90, 100, 120
+   or 144 frames a second; the tour holds that rate, and the window remembers your pick per game), press **Start**,
+   and walk away. The middle line says where the run
    is (which spot, what it is doing). The run takes a while: every spot is visited, looked around at and measured, and
    every change is tested.
 3. When it is done, the result is in the window (and in `result.txt` in the game's folder under
@@ -83,6 +85,24 @@ this repository (the source; the files below are not in the download zip):
    game by its own quit and puts your saves back.
 
 Tick **I'll wear the headset (the whole run)** to run with the real headset instead of the pretend one.
+
+## Windows says "Unknown Publisher"
+
+The Optimizer's program is not signed (signing costs money every year), so Windows may show a blue "Windows protected
+your PC" box or "Unknown Publisher" the first time. Click **More info**, then **Run anyway**: it is the program from
+this page, and its source is all here to read.
+
+## Taking it off
+
+1. Close the window. Press **Undo** first if you want the game's settings files put back as they were.
+2. Take the frame meter's OpenXR layer out: open a command window in the program folder
+   (`%LOCALAPPDATA%\Programs\TheOptimizer`) and run `python -m engine.cli meter off` (it stops measuring every game
+   and removes the layer's entry under `HKEY_CURRENT_USER\Software\Khronos\OpenXR\1\ApiLayers\Implicit`).
+3. Delete that program folder and the **The Optimizer** icon on the desktop.
+4. Delete `%LOCALAPPDATA%\TheOptimizer`: what runs left (results, logs, the backups of the game's settings files),
+   the frame meter's recordings and its installed copy.
+
+Nothing else is changed on your PC: no service, no startup entry, no administrator rights.
 
 ## Which AI can run it
 

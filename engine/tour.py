@@ -54,8 +54,9 @@ def _knobs(tour):
 
 
 # ---- starting --------------------------------------------------------------------------------------------------
-def begin(game, pack, build=None, headset=False, exe=None):
-    """A new tour: finds the spots, reads every setting's start value, keeps the connector's cost for this build."""
+def begin(game, pack, build=None, headset=False, exe=None, target=None):
+    """A new tour: finds the spots, reads every setting's start value, keeps the connector's cost for this build.
+    The target: the refresh rate picked for this run (the window's picker), else the pack's, else 72."""
     SP.find(game, pack)
     knobs = [k for k in (pack.get("settings") or {}).get("knobs", []) if k.get("kind") != "ask"]
     exe = exe or pack.get("exe", "")
@@ -74,7 +75,8 @@ def begin(game, pack, build=None, headset=False, exe=None):
     same = build is not None and cost.get("build") == build
     tour = {"game": game, "pack": pack.get("name", game), "exe": exe, "exe_stem": os.path.splitext(
                 os.path.basename(exe))[0], "build": build, "headset": bool(headset),
-            "target": float(pack.get("target", C.DEFAULT_TARGET_FPS)), "settle": pack.get("settle", 5),
+            "target": C.target_hz(target) if target is not None else float(pack.get("target", C.DEFAULT_TARGET_FPS)),
+            "target_picked": target is not None, "settle": pack.get("settle", 5),
             "godmode": pack.get("godmode"), "has_connector": bool(pack.get("connector")),
             "knobs": knobs, "levels": levels, "start": dict(levels), "ceilings": {}, "live_read": False,
             "phase": "visiting", "round": 0, "lap_done": [], "at": None, "step": "reach", "spots": {},

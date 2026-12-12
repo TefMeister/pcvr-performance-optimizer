@@ -30,8 +30,9 @@ class Refused(Exception):
 
 
 class Box:
-    def __init__(self, pack_name):
+    def __init__(self, pack_name, target=None):
         self.pack = P.load(pack_name)
+        self.target = C.target_hz(target) if target is not None else None     # the refresh rate picked for this run
         self.game = self.pack["name"]
         self.exe = P.exe_path(self.pack) or self.pack["exe"]
         self.startup = self._restore_swap_first()
@@ -88,6 +89,8 @@ class Box:
         if who:
             problems.append(f"the game is held by {who}: The Optimizer waits until it is let go")
         problems += self._meter_on()
+        tgt = self.target or float(self.pack.get("target", C.DEFAULT_TARGET_FPS))
+        notes.append(f"the target: {tgt:g} frames a second" + (" (picked for this run)" if self.target else ""))
         if headset:
             notes.append("you wear the headset for this run")
         elif "--sim" in (self.pack.get("launch") or {}).get("args", []):
@@ -177,10 +180,12 @@ class Box:
         if os.path.isfile(self.exe):
             st = os.stat(self.exe)
             build = f"{st.st_size}-{int(st.st_mtime)}"
-        T.begin(self.game, self.pack, build=build, exe=self.exe, headset=self._preflight_headset())
+        tour = T.begin(self.game, self.pack, build=build, exe=self.exe, headset=self._preflight_headset(),
+                       target=self.target)
         spots = SP.active(self.game)
-        return {"spots": [{"id": s["id"], "label": s["label"]} for s in spots],
-                "say": f"{len(spots)} spot(s) to visit: " + ", ".join(s["label"] for s in spots)}
+        return {"spots": [{"id": s["id"], "label": s["label"]} for s in spots], "target": tour["target"],
+                "say": f"{len(spots)} spot(s) to visit: " + ", ".join(s["label"] for s in spots)
+                       + f"; the target is {tour['target']:g} frames a second"}
 
     def next_step(self):
         return T.next_step(self.game)
@@ -376,7 +381,7 @@ def write_progress(box, doing="", last=""):
     at = tour.get("at")
     d = {"game": box.game, "label": box.pack.get("label"), "phase": tour.get("phase", "starting"),
          "round": tour.get("round", 0), "at": at, "at_label": (SP.get(box.game, at) or {}).get("label") if at else None,
-         "step": tour.get("step"), "spots_total": len(active), "spots_done": len(done), "doing": doing,
+         "step": tour.get("step"), "target": tour.get("target") or box.target, "spots_total": len(active), "spots_done": len(done), "doing": doing,
          "last": last, "when": time.strftime("%Y-%m-%d %H:%M:%S"), "toolbox_pid": os.getpid()}
     os.makedirs(C.game_dir(box.game), exist_ok=True)
     tmp = os.path.join(C.game_dir(box.game), "progress.json.tmp")

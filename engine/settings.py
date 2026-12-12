@@ -20,6 +20,8 @@ METER_SRC = os.path.join(ROOT, "meter")
 
 # ---- the numbers, named once -----------------------------------------------------------------------------------
 DEFAULT_TARGET_FPS = 72          # Tefa, 2026-11-21: "the graphics never go lower than 72fps"
+TARGETS_HZ = (72, 80, 90, 100, 120, 144)   # the refresh rates a person can pick (Tefa 2026-12-12: "there has to be
+#                                  option for the refresh rate up to 144"); a tour holds the picked one
 HOLD_MISSED_PCT = 1.0            # a test holds when at most 1 frame in 100 was late ...
 HOLD_LOW_SHARE = 0.97            # ... and the slowest 1% of frames still ran at 97% of the target rate
 ROOM_GPU_PCT = 80                # holding with the graphics card under 80% busy: room to make it look better
@@ -109,6 +111,18 @@ def conf(key, default=None):
     except OSError:
         pass
     return val
+
+
+def target_hz(value):
+    """A picked refresh rate as a number, or SystemExit in plain words when it is not one of TARGETS_HZ."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        v = None
+    if v is None or int(v) != v or int(v) not in TARGETS_HZ:
+        raise SystemExit(f"optimizer: the target must be one of {', '.join(map(str, TARGETS_HZ))} frames a second "
+                         f"(the headset's refresh rate), not '{value}'")
+    return float(v)
 
 
 # ---- profiles --------------------------------------------------------------------------------------------------

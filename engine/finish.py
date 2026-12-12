@@ -85,8 +85,17 @@ def _rank_key(tour, sid):
 def result(game):
     tour = T.load(game)
     lines = [f"The Optimizer: {tour['pack']}, {time.strftime('%Y-%m-%d %H:%M')}",
-             f"Target: {tour['target']:g} frames a second. Finished in phase: {tour['phase']}"
-             + (f" ({tour['stop_why']})" if tour.get("stop_why") else ""), ""]
+             f"Target: {tour['target']:g} frames a second ("
+             + ("the refresh rate picked in the window" if tour.get("target_picked") else "the game pack's own")
+             + f"). Finished in phase: {tour['phase']}"
+             + (f" ({tour['stop_why']})" if tour.get("stop_why") else "")]
+    slow = sorted({e["last"]["summary"]["hz"] for e in tour["spots"].values() if (e.get("last") or {}).get("summary")
+                   and e["last"]["summary"].get("hz") and e["last"]["summary"]["hz"] < tour["target"] - 0.5})
+    if slow:
+        lines.append(f"  ! the headset ran at {slow[0]:.0f} Hz, below the {tour['target']:g} picked: it cannot show more "
+                     f"frames than that, so every spot was judged against {slow[0]:.0f}. Set the headset (or the pretend "
+                     f"headset) to {tour['target']:g} Hz to tune for that rate.")
+    lines.append("")
     measured = [sid for sid, e in tour["spots"].items() if e.get("last") and e["status"] == "done"]
     lines.append("The spots, worst first:")
     for n, sid in enumerate(sorted(measured, key=lambda s: _rank_key(tour, s)), 1):

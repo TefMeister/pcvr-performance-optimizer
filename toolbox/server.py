@@ -2,7 +2,7 @@
 """server.py - The Optimizer's toolbox as an MCP server (stdio; JSON-RPC 2.0, one message per line, written by hand so
 nothing needs installing beyond Python).
 
-    python toolbox/server.py --pack <game pack>
+    python toolbox/server.py --pack <game pack> [--target <72|80|90|100|120|144>]
 
 One server serves one game. Methods: initialize, notifications/initialized, ping, tools/list, tools/call. Every tool
 returns one text block holding JSON with a "say" line in plain words; a refusal is an error result (isError) whose
@@ -45,7 +45,8 @@ def main(argv):
             stream.reconfigure(encoding="utf-8")
         except (AttributeError, ValueError):
             pass
-    box = tools.Box(argv[argv.index("--pack") + 1])
+    target = argv[argv.index("--target") + 1] if "--target" in argv and argv.index("--target") + 1 < len(argv) else None
+    box = tools.Box(argv[argv.index("--pack") + 1], target=target)
     for line in sys.stdin:
         line = line.strip()
         if not line:

@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.4";
+    public const string Version = "0.1.5";
     public static string TestDir;
 
     [STAThread]
@@ -42,7 +42,10 @@ class OptimizerUi : Form {
     static readonly string[] Active = { "starting", "visiting", "cost", "tuning", "final", "applying" };
 
     readonly SkinLabel title = new SkinLabel(), where = new SkinLabel(), last = new SkinLabel(), status = new SkinLabel();
-    readonly ComboBox games = new ComboBox(), agents = new ComboBox();
+    readonly ComboBox games = new ComboBox(), agents = new ComboBox(), target = new ComboBox();
+    // 0.1.5 (Tefa 2026-12-12: "there has to be option for the refresh rate up to 144"): the headset's refresh rate the
+    // tour holds. The same list as the Python side's TARGETS_HZ (engine/settings.py); the runner refuses any other.
+    static readonly int[] Targets = { 72, 80, 90, 100, 120, 144 };
     readonly SkinButton start = new SkinButton(), stop = new SkinButton(), undo = new SkinButton();
     readonly SkinCheckBox headset = new SkinCheckBox();
     readonly TextBox result = new TextBox();
@@ -78,6 +81,11 @@ class OptimizerUi : Form {
         // headset for the WHOLE run (runner --headset); the words now say what it does.
         headset.Text = "I'll wear the headset (the whole run)"; headset.ForeColor = Text2; headset.AutoSize = true;
         headset.Location = new Point(70, 98);
+        Place(new SkinLabel { Text = "Target", ForeColor = Text2, AutoSize = true }, 418, 101);
+        target.DropDownStyle = ComboBoxStyle.DropDownList; target.Bounds = new Rectangle(476, 97, 218, 28);
+        foreach (int hz in Targets) target.Items.Add(hz + " frames a second (" + hz + " Hz)");
+        target.SelectedIndex = 0;
+        target.BackColor = Color.FromArgb(24, 26, 34); target.ForeColor = Text1; target.FlatStyle = FlatStyle.Flat;
 
         where.Font = new Font("Segoe UI Semibold", 12.5f); where.ForeColor = Accent; where.AutoSize = true;
         where.Location = new Point(20, 136);
@@ -89,12 +97,12 @@ class OptimizerUi : Form {
         result.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top | AnchorStyles.Bottom;
         status.ForeColor = Text2; status.AutoSize = true; status.Location = new Point(20, 390);
         status.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
-        Controls.AddRange(new Control[] { title, games, agents, start, stop, undo, headset, where, last, result, status });
+        Controls.AddRange(new Control[] { title, games, agents, target, start, stop, undo, headset, where, last, result, status });
 
         start.Click += (s, e) => StartRun();
         stop.Click += (s, e) => Background("stopping (the game closes by its own quit, the saves go back) ...", "--stop");
         undo.Click += (s, e) => Background("putting every file back ...", "--undo");
-        games.SelectedIndexChanged += (s, e) => RefreshNow();
+        games.SelectedIndexChanged += (s, e) => { ShowLastTarget(); RefreshNow(); };
         timer.Interval = 1000;
         timer.Tick += (s, e) => RefreshNow();
         Shown += (s, e) => { LoadGames(); timer.Start(); };
@@ -111,6 +119,18 @@ class OptimizerUi : Form {
         b.Text = text; b.Bounds = new Rectangle(x, 60, 88, 32);
         b.FlatStyle = FlatStyle.Flat; b.BackColor = face; b.ForeColor = Color.White; b.Tag = face;
         b.FlatAppearance.BorderColor = Color.FromArgb(78, 84, 106);
+    }
+
+    int TargetHz() { return Targets[Math.Max(0, target.SelectedIndex)]; }
+
+    // the target picked last time for this game (runner --last-target), so a second run asks nothing again
+    void ShowLastTarget() {
+        string game = Game();
+        if (game == null) return;
+        int code;
+        string said = Py.Run("runner\\run.py " + Py.Quote(game) + " --last-target", out code, 20000).Trim();
+        int hz;
+        if (code == 0 && int.TryParse(said, out hz)) { int i = Array.IndexOf(Targets, hz); if (i >= 0) target.SelectedIndex = i; }
     }
 
     string Game() { return games.SelectedIndex >= 0 && games.SelectedIndex < names.Count ? names[games.SelectedIndex] : null; }
@@ -173,6 +193,8 @@ class OptimizerUi : Form {
             int total = (int)Json.Num(Get(p, "spots_total"), 0), done = (int)Json.Num(Get(p, "spots_done"), 0);
             string at = Json.Str(Get(p, "at_label")), doing = Json.Str(Get(p, "doing")), step = Json.Str(Get(p, "step"));
             line = PhaseWords(phase, Json.Num(Get(p, "round"), 0));
+            double tgt = Json.Num(Get(p, "target"), 0);
+            if (tgt > 0 && active) line += "   (holding " + tgt + " a second)";
             if (total > 0 && (phase == "visiting" || phase == "final")) line += "   spot " + Math.Min(done + 1, total) + " of " + total;
             if (at.Length > 0) line += "   " + at;
             if (step.Length > 0 && active) line += "   (" + StepWords(step) + ")";
@@ -189,6 +211,7 @@ class OptimizerUi : Form {
         Enable(stop, idle && game != null && active);
         Enable(undo, idle && game != null && !active);
         headset.Enabled = !active;
+        target.Enabled = !active;
         WriteTestState(line);
     }
 
@@ -240,8 +263,9 @@ class OptimizerUi : Form {
             SetStatus("other AI agents are untested: add its command line to runner\\agents.json (its note says what it needs)");
             return;
         }
-        Py.Start("runner\\run.py " + Py.Quote(game) + " --agent claude-code" + (headset.Checked ? " --headset" : ""));
-        SetStatus("started: the AI launches the game and tours it; you can walk away");
+        Py.Start("runner\\run.py " + Py.Quote(game) + " --agent claude-code" + (headset.Checked ? " --headset" : "")
+                 + " --target " + TargetHz());
+        SetStatus("started at " + TargetHz() + " frames a second: the AI launches the game and tours it; you can walk away");
         RefreshNow();
     }
 
@@ -279,6 +303,10 @@ class OptimizerUi : Form {
         sb.Append("],\"selected\":").Append(Json.Write(Game() ?? ""));
         sb.Append(",\"start_enabled\":").Append(start.Enabled ? "true" : "false");
         sb.Append(",\"stop_enabled\":").Append(stop.Enabled ? "true" : "false");
+        sb.Append(",\"targets\":[");
+        for (int i = 0; i < Targets.Length; i++) sb.Append(i > 0 ? "," : "").Append(Targets[i]);
+        sb.Append("],\"target\":").Append(TargetHz());
+        sb.Append(",\"target_hwnd\":").Append(target.Handle.ToInt64());
         sb.Append(",\"progress\":").Append(Json.Write(progress));
         sb.Append(",\"last_action\":").Append(Json.Write(lastAction));
         sb.Append(",\"stop_hwnd\":").Append(stop.Handle.ToInt64());

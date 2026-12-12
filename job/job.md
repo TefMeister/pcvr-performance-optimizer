@@ -7,6 +7,10 @@ menus and keys). You cannot run programs, read or write files, or use the web, a
 Every toolbox tool answers with JSON holding a `say` line in plain words. When a tool **refuses** (an error result),
 its `say` is the reason: follow the rule below for it, never try to get around it.
 
+**The target** (the frames a second the game must hold: the headset's refresh rate, 72 to 144) was picked by the
+person and is named at the end of this file. The toolbox already knows it and judges every measure against it; you
+never change it.
+
 Work one tool at a time. Keep going until the job is done or a stop rule fires. Be brief in what you write: your words
 are kept in a log, the person reads the result, not the log.
 
