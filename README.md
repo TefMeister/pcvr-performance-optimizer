@@ -1,6 +1,6 @@
 # The Optimizer
 
-> 🔧 **0.1.12, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.13, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
@@ -89,7 +89,8 @@ this repository (the source; the files below are not in the download zip):
 
 1. Make sure the game's VR mod and its live connector are installed and work (for Silent Hill 2: the VR mod's own
    launcher and [UEVR-MCP](https://github.com/elliotttate/uevr-mcp)), and that Steam is running.
-2. Open **The Optimizer**, pick the game, the AI and the **Target** (your headset's refresh rate: 72, 80, 90, 100, 120
+2. Open **The Optimizer**, pick the game, the AI, the **Headset** (the one found on your PC comes first: Quest 3 and
+   Quest 2 so far; the pretend headset is set to it for the run) and the **Target** (your headset's refresh rate: 72, 80, 90, 100, 120
    or 144 frames a second; the tour holds that rate, and the window remembers your pick per game), press **Start**,
    and walk away. The middle line says where the run
    is (which spot, what it is doing). The run takes a while: every spot is visited, looked around at and measured, and

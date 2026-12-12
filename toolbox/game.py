@@ -249,7 +249,12 @@ def _vb_mark(pack):
 
 def vrbench_off(pack):
     """VR Bench off again, and the one-game lock its start took given back, when this toolbox switched it on (a quit,
-    a stop, a launch that never started the game). (ok, what it said); nothing to do: (True, "")."""
+    a stop, a launch that never started the game). (ok, what it said); nothing to do: (True, "").
+    The pretend headset's own settings are put back here too (a headset profile set it for the run)."""
+    from engine import headsets as H
+    back = H.sim_restore(pack["name"])
+    if back:
+        log(pack["name"], back)
     if not os.path.isfile(_vb_mark(pack)):
         return True, ""
     ok, said = vrbench("stop", pack)

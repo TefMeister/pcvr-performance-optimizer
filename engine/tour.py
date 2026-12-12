@@ -56,7 +56,7 @@ def _knobs(tour):
 
 
 # ---- starting --------------------------------------------------------------------------------------------------
-def begin(game, pack, build=None, headset=False, exe=None, target=None):
+def begin(game, pack, build=None, headset=False, exe=None, target=None, profile=None):
     """A new tour: finds the spots, reads every setting's start value, keeps the connector's cost for this build.
     The target: the refresh rate picked for this run (the window's picker), else the pack's, else 72."""
     SP.find(game, pack)
@@ -81,6 +81,7 @@ def begin(game, pack, build=None, headset=False, exe=None, target=None):
             "target_picked": target is not None, "settle": pack.get("settle", 5),
             "godmode": pack.get("godmode"), "has_connector": bool(pack.get("connector")),
             "lanes_prefix": pack.get("lanes_prefix"), "engine": pack.get("engine"), "rules": pack.get("rules") or [],
+            "headset_profile": profile, "seen": None,
             "knobs": knobs, "levels": levels, "start": dict(levels), "ceilings": {}, "live_read": False,
             "phase": "visiting", "round": 0, "lap_done": [], "at": None, "step": "reach", "spots": {},
             "tuning_spot": None, "processor": [], "tune_verdict": None, "pending": None, "revert": None,
@@ -435,6 +436,13 @@ def stopped(game):
         _leave(tour, f"could not be reached: the game stopped on the way there {e['stops']} times (no crash sign)")
     else:
         tour["step"], tour["need_restart"] = "reach", True
+    save(game, tour)
+
+
+def seen(game, system, w, h):
+    """What the run really saw: the headset's name the runtime gave, and the per-eye picture it asked for (OPT-037)."""
+    tour = load(game)
+    tour["seen"] = {"system": system, "w": int(w), "h": int(h)}
     save(game, tour)
 
 

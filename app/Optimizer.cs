@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.12";
+    public const string Version = "0.1.13";
     public static string TestDir;
 
     [STAThread]
@@ -48,7 +48,14 @@ class OptimizerUi : Form {
     readonly ComboBox games = new ComboBox(), agents = new ComboBox(), target = new ComboBox();
     // 0.1.5 (Tefa 2026-12-12: "there has to be option for the refresh rate up to 144"): the headset's refresh rate the
     // tour holds. The same list as the Python side's TARGETS_HZ (engine/settings.py); the runner refuses any other.
-    static readonly int[] Targets = { 72, 80, 90, 100, 120, 144 };
+    static readonly int[] AllTargets = { 72, 80, 90, 100, 120, 144 };
+    int[] Targets = AllTargets;
+    // 0.1.13 (OPT-037, Tefa: "can the app also detect the connected headset and also there be a choice of a
+    // button/dropdown list to select different headsets"): the headset a run is tuned for; the found one first.
+    readonly ComboBox headsetPick = new ComboBox();
+    readonly SkinLabel found = new SkinLabel();
+    readonly List<string> headsetIds = new List<string>();
+    readonly List<int[]> headsetRates = new List<int[]>();
     readonly SkinButton start = new SkinButton(), stop = new SkinButton(), undo = new SkinButton(), learn = new SkinButton();
     readonly TextBox learnName = new TextBox();
     readonly SkinCheckBox headset = new SkinCheckBox();
@@ -62,7 +69,7 @@ class OptimizerUi : Form {
         Text = "The Optimizer " + Program.Version;
         BackColor = Back; ForeColor = Text1;
         Font = new Font("Segoe UI", 10f);
-        ClientSize = new Size(1120, 446);
+        ClientSize = new Size(1120, 476);
         MinimumSize = new Size(900, 360);
         string ico = FirstFile(Path.Combine(Py.Root, "optimizer.ico"), Path.Combine(Py.Root, "app", "optimizer.ico"));
         if (ico != null) { Icon = new Icon(ico); Backdrop.Init(this, ico, Back); }
@@ -91,6 +98,11 @@ class OptimizerUi : Form {
         foreach (int hz in Targets) target.Items.Add(hz + " frames a second (" + hz + " Hz)");
         target.SelectedIndex = 0;
         target.BackColor = Color.FromArgb(24, 26, 34); target.ForeColor = Text1; target.FlatStyle = FlatStyle.Flat;
+        Place(new SkinLabel { Text = "Headset", ForeColor = Text2, AutoSize = true }, 20, 134);
+        headsetPick.DropDownStyle = ComboBoxStyle.DropDownList; headsetPick.Bounds = new Rectangle(90, 130, 310, 28);
+        headsetPick.BackColor = Color.FromArgb(24, 26, 34); headsetPick.ForeColor = Text1; headsetPick.FlatStyle = FlatStyle.Flat;
+        found.ForeColor = Text2; found.AutoSize = false; found.AutoEllipsis = true; found.Bounds = new Rectangle(418, 134, 682, 22);
+        found.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
         // 0.1.8 (OPT-007, "learn this game"): a new game's name, and Learn: the AI drafts its pack from the game's notes
         // and folders, every guess marked; the draft shows in the Game list as a draft.
         learnName.Bounds = new Rectangle(712, 98, 188, 26); learnName.BackColor = Color.FromArgb(24, 26, 34);
@@ -100,18 +112,18 @@ class OptimizerUi : Form {
         where.Font = new Font("Segoe UI Semibold", 12.5f); where.ForeColor = Accent; where.AutoSize = true;
         // 0.1.11 (OPT-010): the picked game's rules, the floors the tour never goes under, on one line (all of them in
         // the tip); wide rather than tall.
-        rules.ForeColor = Color.FromArgb(214, 190, 120); rules.AutoSize = false; rules.Bounds = new Rectangle(20, 134, 1080, 22);
+        rules.ForeColor = Color.FromArgb(214, 190, 120); rules.AutoSize = false; rules.Bounds = new Rectangle(20, 166, 1080, 22);
         rules.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
-        where.Location = new Point(20, 162);
-        last.ForeColor = Text2; last.AutoSize = true; last.Location = new Point(20, 192);
+        where.Location = new Point(20, 192);
+        last.ForeColor = Text2; last.AutoSize = true; last.Location = new Point(20, 222);
         result.Multiline = true; result.ReadOnly = true; result.ScrollBars = ScrollBars.Vertical;
         result.BackColor = Color.FromArgb(20, 22, 30); result.ForeColor = Text1; result.BorderStyle = BorderStyle.FixedSingle;
         result.Font = new Font("Consolas", 9.5f);
-        result.Bounds = new Rectangle(20, 222, 1080, 186);
+        result.Bounds = new Rectangle(20, 252, 1080, 186);
         result.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top | AnchorStyles.Bottom;
-        status.ForeColor = Text2; status.AutoSize = true; status.Location = new Point(20, 416);
+        status.ForeColor = Text2; status.AutoSize = true; status.Location = new Point(20, 446);
         status.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
-        Controls.AddRange(new Control[] { title, games, agents, target, learnName, learn, start, stop, undo, headset, rules, where, last, result, status });
+        Controls.AddRange(new Control[] { title, games, agents, target, headsetPick, found, learnName, learn, start, stop, undo, headset, rules, where, last, result, status });
 
         start.Click += (s, e) => StartRun();
         stop.Click += (s, e) => Background("stopping (the game closes by its own quit, the saves go back) ...", "--stop");
@@ -126,7 +138,8 @@ class OptimizerUi : Form {
             }
             RefreshNow();
         };
-        Shown += (s, e) => { LoadGames(); timer.Start(); };
+        headsetPick.SelectedIndexChanged += (s, e) => FillTargets();
+        Shown += (s, e) => { LoadHeadsets(); LoadGames(); timer.Start(); };
     }
 
     static string FirstFile(params string[] paths) {
@@ -142,7 +155,45 @@ class OptimizerUi : Form {
         b.FlatAppearance.BorderColor = Color.FromArgb(78, 84, 106);
     }
 
-    int TargetHz() { return Targets[Math.Max(0, target.SelectedIndex)]; }
+    int TargetHz() { return Targets[Math.Max(0, Math.Min(target.SelectedIndex, Targets.Length - 1))]; }
+
+    string HeadsetId() { int i = headsetPick.SelectedIndex; return i >= 0 && i < headsetIds.Count ? headsetIds[i] : null; }
+
+    void LoadHeadsets() {
+        int code;
+        string text = Py.Run("-m engine.cli headsets --json", out code, 30000);
+        var d = code == 0 ? Json.Obj(Json.Parse(text.Trim())) : null;
+        headsetIds.Clear(); headsetRates.Clear(); headsetPick.Items.Clear();
+        headsetIds.Add(null); headsetRates.Add(AllTargets); headsetPick.Items.Add("any headset (no profile)");
+        var rows = d == null ? null : Json.Arr(Get(d, "headsets"));
+        var f = d == null ? null : Json.Obj(Get(d, "found"));
+        string fid = f == null ? "" : Json.Str(Get(f, "id"));
+        int pick = 0;
+        if (rows != null) foreach (var r in rows) {
+            var o = Json.Obj(r); if (o == null) continue;
+            var rl = new List<int>(); var ra = Json.Arr(Get(o, "rates"));
+            if (ra != null) foreach (var x in ra) rl.Add((int)Json.Num(x, 0));
+            headsetIds.Add(Json.Str(Get(o, "id"))); headsetRates.Add(rl.ToArray());
+            bool here = Json.Str(Get(o, "id")) == fid;
+            headsetPick.Items.Add(Json.Str(Get(o, "label")) + (here ? "  (found on this PC)" : ""));
+            if (here) pick = headsetIds.Count - 1;
+        }
+        headsetPick.SelectedIndex = pick;
+        found.Text = f == null ? "" : (fid.Length > 0 ? "Found: " + Json.Str(Get(f, "how")) : Json.Str(Get(f, "how")));
+        tip.SetToolTip(found, found.Text);
+        FillTargets();
+    }
+
+    // the Target list holds only the picked headset's rates; the pick is kept when the new list has it
+    void FillTargets() {
+        int keep = target.Items.Count > 0 ? TargetHz() : 72;
+        int i = headsetPick.SelectedIndex;
+        Targets = i >= 0 && i < headsetRates.Count && headsetRates[i].Length > 0 ? headsetRates[i] : AllTargets;
+        target.Items.Clear();
+        foreach (int hz in Targets) target.Items.Add(hz + " frames a second (" + hz + " Hz)");
+        int at = Array.IndexOf(Targets, keep);
+        target.SelectedIndex = at >= 0 ? at : 0;
+    }
 
     // the target picked last time for this game (runner --last-target), so a second run asks nothing again
     void ShowLastTarget() {
@@ -248,6 +299,7 @@ class OptimizerUi : Form {
         Enable(undo, idle && game != null && !active);
         headset.Enabled = !active;
         target.Enabled = !active;
+        headsetPick.Enabled = !active;
         WriteTestState(line);
     }
 
@@ -300,7 +352,7 @@ class OptimizerUi : Form {
             return;
         }
         Py.Start("runner\\run.py " + Py.Quote(game) + " --agent claude-code" + (headset.Checked ? " --headset" : "")
-                 + " --target " + TargetHz());
+                 + " --target " + TargetHz() + (HeadsetId() != null ? " --headset-profile " + HeadsetId() : ""));
         SetStatus("started at " + TargetHz() + " frames a second: the AI launches the game and tours it; you can walk away");
         RefreshNow();
     }
@@ -349,6 +401,10 @@ class OptimizerUi : Form {
         sb.Append(",\"start_enabled\":").Append(start.Enabled ? "true" : "false");
         sb.Append(",\"stop_enabled\":").Append(stop.Enabled ? "true" : "false");
         sb.Append(",\"rules\":").Append(Json.Write(rules.Text));
+        sb.Append(",\"headsets\":[");
+        for (int i = 0; i < headsetIds.Count; i++) sb.Append(i > 0 ? "," : "").Append(Json.Write(headsetIds[i] ?? ""));
+        sb.Append("],\"headset\":").Append(Json.Write(HeadsetId() ?? ""));
+        sb.Append(",\"found\":").Append(Json.Write(found.Text));
         sb.Append(",\"targets\":[");
         for (int i = 0; i < Targets.Length; i++) sb.Append(i > 0 ? "," : "").Append(Targets[i]);
         sb.Append("],\"target\":").Append(TargetHz());

@@ -474,7 +474,7 @@ def result_lists_everything():
     text = "\n".join(lines)
     check(os.path.isfile(os.path.join(os.environ["OPTIMIZER_DIR"], "t7c", "result.txt")),
           "result_lists_everything: result.txt written")
-    check("The spots, worst first" in text and "save slot 0" in text, "result_lists_everything: the spots ranked")
+    check("The spots now, worst first" in text and "save slot 0" in text, "result_lists_everything: the spots ranked")
     check("DLSS level: 2 -> 1" in text and "costs in looks: some" in text,
           "result_lists_everything: each setting with what it costs in looks")
     check("settings can't fix these" in text and "short by" in text, "result_lists_everything: the processor list")

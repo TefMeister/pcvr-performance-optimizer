@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.13 (being built), 2026-12-12: headset profiles (OPT-037)
+
+- Tefa: "can the app also detect the connected headset and also there be a choice of a button/dropdown list to select
+  different headsets". A **Headset** dropdown: Meta Quest 3 and Meta Quest 2 (numbers from Meta's own pages), the one
+  found on this PC picked first (Virtual Desktop's settings name the device it last streamed to; the OpenXR runtime is
+  said beside it), or "any headset".
+- The Target list offers only the picked headset's rates (Quest 3 and Quest 2: 72, 90, 120); the runner refuses any
+  other.
+- On the pretend headset the OpenXR Simulator is set to the picked headset for the run (its shape, its full picture
+  per eye, the target rate) and its own settings are put back after, exactly, on every quit and stop.
+- The frame meter asks the runtime once per session for the headset's name and the per-eye picture it wants; the
+  result says what the run really saw (with Virtual Desktop the picture follows its streaming quality) and warns when
+  it is not the headset picked. Not yet seen in a real game run.
+- Tests: `tests/headsets_test.py`; the window test checks the picker.
+
 ## 0.1.12 (being built), 2026-12-12: other AI agents can use it, and learn to (the feature round, part 9: OPT-011)
 
 - **AGENTS.md**, written for an AI: what the app is, the two MCP servers it gets and nothing else, the toolbox's tools

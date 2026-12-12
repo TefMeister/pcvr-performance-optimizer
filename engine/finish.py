@@ -140,6 +140,7 @@ def result(game):
         lines += ["", "Not measured:"]
         lines += [f"  {T.spot_words(tour, sid)}" for sid, _ in lost]
     any_gpu = any((e.get("last") or {}).get("gpu") for e in tour["spots"].values())
+    lines += headset_lines(tour)
     lines += ["", "Measured with:",
               "  the frame meter (every frame the game handed to the headset)",
               "  " + ("the graphics card's load (nvidia-smi)" if any_gpu else
@@ -227,6 +228,29 @@ def story_lines(tour):
     if rows:
         out.append(f"  In short: {better} of {rows} place(s) better than at the start.")
     out.append("")
+    return out
+
+
+def headset_lines(tour):
+    """Which headset it was tuned for, and what the run really saw (OPT-037)."""
+    from engine import headsets as H
+    out = []
+    pid, seen = tour.get("headset_profile"), tour.get("seen") or {}
+    if pid:
+        p = H.get(pid)
+        out += ["", f"Tuned for: {p['label']} ({p['per_eye'][0]} x {p['per_eye'][1]} per eye, "
+                    f"{'/'.join(map(str, p['rates']))} Hz; {p['connection']})"]
+        if not tour.get("headset"):
+            out.append("  the pretend headset was set to it for the run (its shape and full picture size), then put back")
+    if seen.get("system") or seen.get("w"):
+        out.append(f"  the run saw: {seen.get('system') or 'a headset with no name'}"
+                   + (f", asking for {seen['w']} x {seen['h']} per eye" if seen.get("w") else "")
+                   + (" (with Virtual Desktop this follows its streaming quality: Ultra asks for more)"
+                      if tour.get("headset") else ""))
+        other = H.match(seen.get("system"))
+        if pid and other and other != pid:
+            out.append(f"  ! the run saw a {H.get(other)['label']}, not the {H.get(pid)['label']} picked: these "
+                       f"settings are for what was worn")
     return out
 
 

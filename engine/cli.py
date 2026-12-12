@@ -23,6 +23,7 @@ the same day, without the part that changed settings while playing (Tefa: "pleas
     python -m engine.cli undo <game>                 every changed file back as it was before the first change
     python -m engine.cli saves keep <pack> "<name>" [--from <file>]
                                                      keep a save under a name (a pack with named saves; game closed)
+    python -m engine.cli headsets [--json]          the headset profiles, and the headset found on this PC
     python -m engine.cli saves list <pack>           the named saves (each one is a spot the tour visits)
 
 THE LOOP: start -> (play, measure, next) until "locked". Launching and closing the game is the toolbox's job.
@@ -498,6 +499,17 @@ def main(argv):
     simple = {"readers": cmd_readers, "profiles": cmd_profiles}
     if cmd in simple:
         return simple[cmd]()
+    if cmd == "headsets":
+        from engine import headsets as H
+        found = H.detect()
+        rows = [{"id": k, "label": v["label"], "rates": v["rates"], "per_eye": v["per_eye"]}
+                for k, v in H.profiles().items()]
+        if "--json" in rest:
+            print(json.dumps({"headsets": rows, "found": found}))
+        else:
+            C.say(*[f"{r['label']}: {r['per_eye'][0]} x {r['per_eye'][1]} per eye, {r['rates']} Hz" for r in rows],
+                  "found: " + (found["label"] + " (" + found["how"] + ")" if found["id"] else found["how"]))
+        return 0
     if cmd == "saves":
         return cmd_saves(rest)
     if cmd == "packs":

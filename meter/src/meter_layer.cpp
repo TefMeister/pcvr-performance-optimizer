@@ -17,6 +17,7 @@
 #include <cstring>
 #include <ctime>
 #include <string>
+#include <mutex>
 #include <thread>
 
 namespace {
@@ -28,6 +29,11 @@ PFN_xrWaitFrame g_next_wait = nullptr;
 PFN_xrEndFrame g_next_end = nullptr;
 PFN_xrCreateSession g_next_create_session = nullptr;
 PFN_xrDestroySession g_next_destroy_session = nullptr;
+// 0.1.13 (OPT-037, headset profiles): which headset the run really used, asked once when a session starts. The
+// toolbox reads it from the live file and the result names it.
+std::mutex g_sys_lock;
+std::string g_system_name;
+unsigned g_view_w = 0, g_view_h = 0;
 bool g_enabled = false;
 std::atomic<int> g_sessions{0}, g_instances{0}, g_open_sessions{0};   // seen by this process (for the live file)
 tm_meter::Meter g_meter;
@@ -88,8 +94,18 @@ void write_live(const std::string& path) {
              (unsigned long long)g_meter.waits(), (unsigned long long)g_meter.ends(),
              (unsigned long long)g_meter.orphan_ends(), (unsigned long long)g_meter.unended(), g_sessions.load(),
              g_instances.load(), (unsigned long)GetCurrentProcessId());
+    std::string sys;
+    {
+        std::lock_guard<std::mutex> hold(g_sys_lock);
+        char b[200];
+        snprintf(b, sizeof b, ", \"system\": \"%s\", \"view_w\": %u, \"view_h\": %u", g_system_name.c_str(), g_view_w,
+                 g_view_h);
+        sys = b;
+    }
+    std::string ext(extra);
+    ext.insert(0, sys);
     const size_t close = j.rfind('}');
-    if (close != std::string::npos) j = j.substr(0, close) + extra;
+    if (close != std::string::npos) j = j.substr(0, close) + ext;
     fwrite(j.data(), 1, j.size(), f);
     fclose(f);
     MoveFileExA(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING);
@@ -154,9 +170,38 @@ XRAPI_ATTR XrResult XRAPI_CALL tm_xrEndFrame(XrSession s, const XrFrameEndInfo* 
     return g_next_end(s, info);
 }
 
+// The headset's name and the per-eye picture the runtime asks for: read-only calls, once per session, never failing the
+// game's own call (any error just leaves them empty).
+void note_system(XrInstance inst, XrSystemId sys) {
+    PFN_xrVoidFunction f = nullptr;
+    XrSystemProperties props{XR_TYPE_SYSTEM_PROPERTIES};
+    std::string name;
+    if (XR_SUCCEEDED(g_next_gipa(inst, "xrGetSystemProperties", &f)) && f &&
+        XR_SUCCEEDED(reinterpret_cast<PFN_xrGetSystemProperties>(f)(inst, sys, &props))) {
+        for (const char* p = props.systemName; *p && name.size() < 120; ++p)
+            if (*p >= 32 && *p < 127 && *p != '"' && *p != '\\') name += *p;   // safe inside the JSON string
+    }
+    unsigned w = 0, h = 0;
+    f = nullptr;
+    if (XR_SUCCEEDED(g_next_gipa(inst, "xrEnumerateViewConfigurationViews", &f)) && f) {
+        auto views = reinterpret_cast<PFN_xrEnumerateViewConfigurationViews>(f);
+        XrViewConfigurationView v[2] = {{XR_TYPE_VIEW_CONFIGURATION_VIEW}, {XR_TYPE_VIEW_CONFIGURATION_VIEW}};
+        uint32_t n = 0;
+        if (XR_SUCCEEDED(views(inst, sys, XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO, 2, &n, v)) && n >= 1) {
+            w = v[0].recommendedImageRectWidth;
+            h = v[0].recommendedImageRectHeight;
+        }
+    }
+    std::lock_guard<std::mutex> hold(g_sys_lock);
+    g_system_name = name;
+    g_view_w = w;
+    g_view_h = h;
+}
+
 XRAPI_ATTR XrResult XRAPI_CALL tm_xrCreateSession(XrInstance inst, const XrSessionCreateInfo* info, XrSession* s) {
     const XrResult r = g_next_create_session(inst, info, s);
     if (XR_SUCCEEDED(r)) {
+        if (info) note_system(inst, info->systemId);
         g_sessions++;
         g_open_sessions++;
         start_writer();

@@ -30,8 +30,9 @@ class Refused(Exception):
 
 
 class Box:
-    def __init__(self, pack_name, target=None):
+    def __init__(self, pack_name, target=None, profile=None):
         self.pack = P.load(pack_name)
+        self.profile = profile                  # the headset this run is tuned for (OPT-037), or None
         self.target = C.target_hz(target) if target is not None else None     # the refresh rate picked for this run
         self.game = self.pack["name"]
         self.exe = P.exe_path(self.pack) or self.pack["exe"]
@@ -91,6 +92,11 @@ class Box:
         problems += self._meter_on()
         tgt = self.target or float(self.pack.get("target", C.DEFAULT_TARGET_FPS))
         notes.append(f"the target: {tgt:g} frames a second" + (" (picked for this run)" if self.target else ""))
+        if self.profile:
+            from engine import headsets as H
+            hp = H.get(self.profile)
+            notes.append(f"tuned for a {hp['label']} ({hp['per_eye'][0]} x {hp['per_eye'][1]} per eye)"
+                         + ("" if headset else "; the pretend headset is set to it for this run, and put back after"))
         if headset:
             notes.append("you wear the headset for this run")
         elif "--sim" in (self.pack.get("launch") or {}).get("args", []):
@@ -154,6 +160,10 @@ class Box:
         t = self._tour()
         if t is not None and bool(t.get("headset")) != bool(headset):
             T.set_headset(self.game, headset)               # F-037: the result says which headset it measured with
+        if self.profile and not headset:
+            from engine import headsets as H
+            tgt = (t or {}).get("target") or self.target or C.DEFAULT_TARGET_FPS
+            G.log(self.game, "launch: " + H.sim_apply(self.game, self.profile, tgt))
         try:
             G.launch(self.pack, where, headset)
         except RuntimeError as e:
@@ -190,7 +200,7 @@ class Box:
             st = os.stat(self.exe)
             build = f"{st.st_size}-{int(st.st_mtime)}"
         tour = T.begin(self.game, self.pack, build=build, exe=self.exe, headset=self._preflight_headset(),
-                       target=self.target)
+                       target=self.target, profile=self.profile)
         spots = SP.active(self.game)
         return {"spots": [{"id": s["id"], "label": s["label"]} for s in spots], "target": tour["target"],
                 "say": f"{len(spots)} spot(s) to visit: " + ", ".join(s["label"] for s in spots)
@@ -296,6 +306,9 @@ class Box:
             return holder["s"]
         rows, gpu, why = R.measure_window(self.exe, None, during=during)
         T.marker(self.game, "look_end")
+        live = R.read_live(os.path.splitext(os.path.basename(self.exe))[0]) or {}
+        if live.get("system") or live.get("view_w"):            # what the run really saw (OPT-037)
+            T.seen(self.game, live.get("system") or "", live.get("view_w") or 0, live.get("view_h") or 0)
         if why and not rows:
             raise Refused(why)
         v = T.measured(self.game, rows, gpu)

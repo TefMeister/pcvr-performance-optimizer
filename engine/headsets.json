@@ -1,0 +1,27 @@
+{
+  "_say": "Headset profiles (OPT-037). Each from the maker's own pages; add one in the same shape and say where its numbers came from. 'sim_profile' is the OpenXR Simulator's own name for the headset (its FOV -> Headset Profile menu), so the pretend headset can be that headset.",
+  "quest3": {
+    "label": "Meta Quest 3",
+    "per_eye": [2064, 2208],
+    "rates": [72, 90, 120],
+    "rates_note": "Meta's spec page lists 72, 90 and 120 Hz; its developer docs say the panel takes any whole rate from 72 to 207 through the standard calls, so a runtime may offer more",
+    "connection": "streamed (Virtual Desktop, Air Link) or the Link cable",
+    "eye_tracking": false,
+    "smoothing": "Meta's ASW over Link, Virtual Desktop's SSW over Virtual Desktop",
+    "match": ["quest 3", "quest3"],
+    "sim_profile": "quest3",
+    "source": "https://www.meta.com/quest/quest-3/ (read 2026-12-12)"
+  },
+  "quest2": {
+    "label": "Meta Quest 2",
+    "per_eye": [1832, 1920],
+    "rates": [72, 90, 120],
+    "rates_note": "Meta's comparison page lists 72, 90 and 120 Hz",
+    "connection": "streamed (Virtual Desktop, Air Link) or the Link cable",
+    "eye_tracking": false,
+    "smoothing": "Meta's ASW over Link, Virtual Desktop's SSW over Virtual Desktop",
+    "match": ["quest 2", "quest2"],
+    "sim_profile": "quest2",
+    "source": "https://www.meta.com/quest/compare/ (read 2026-12-12)"
+  }
+}

@@ -47,6 +47,8 @@ $env:OPTIMIZER_PRETEND_HOME = "$t\home"
 $env:OPTIMIZER_PRETEND_SAVES = "$t\saves"
 $env:OPTIMIZER_RUNNING_FILE = "$t\running"
 $env:OPTIMIZER_UEVR_BASE = "http://127.0.0.1:9"
+'{"DeviceName": "Meta Quest 2", "LastConnectDate": "2026-12-12T00:00:00Z"}' | Set-Content -Encoding UTF8 "$t\vd.json"
+$env:OPTIMIZER_VD_SETTINGS = "$t\vd.json"
 New-Item -ItemType Directory -Force "$t\saves" | Out-Null
 $p = Start-Process -FilePath $exe -ArgumentList @("--test-dir", "`"$t`"") -PassThru
 $stateFile = "$t\window-state.json"
@@ -58,7 +60,9 @@ $ver = ([regex]::Match((Get-Content (Join-Path $root "app\Optimizer.cs") -Raw), 
 Check ($s.title -eq "The Optimizer $ver") "the title says the version ($ver, read from the app's source)"
 Check ($s.selected -eq "pretend" -and $s.stop_enabled -and -not $s.start_enabled) "reopen_finds_running_run: the run left going is shown, Stop is on, Start is off"
 Check ($s.progress -match "save slot 1" -and $s.progress -match "2 of 3") "reopen_finds_running_run: it shows where the run is"
-Check (($s.targets -join ",") -eq "72,80,90,100,120,144") "the Target picker offers 72, 80, 90, 100, 120 and 144 (OPT-002)"
+Check ($s.headset -eq "quest2" -and $s.found -match "Quest 2") "the headset found on the PC (Virtual Desktop names a Quest 2) is picked first (OPT-037)"
+Check (($s.headsets -join ",") -eq ",quest3,quest2") "the Headset list: any headset, Quest 3, Quest 2 (OPT-037)"
+Check (($s.targets -join ",") -eq "72,90,120") "the Target picker offers only the Quest 2's rates (OPT-002, OPT-037)"
 Check ($s.progress -match "holding 90 a second") "a run going says the target it holds (OPT-002)"
 Check ($s.rules -match "Pretend shadows never below 0" -and $s.rules -match "No screen effects") "the picked game's rules are shown (OPT-010)"
 

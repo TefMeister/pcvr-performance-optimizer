@@ -76,12 +76,13 @@ def last_target(game):
         return None
 
 
-def write_mcp_config(pack, target=None):
+def write_mcp_config(pack, target=None, profile=None):
     d = agent_dir(pack["name"])
     os.makedirs(d, exist_ok=True)
     env = {k: v for k, v in os.environ.items() if k.startswith("OPTIMIZER_")}
     env.setdefault("OPTIMIZER_DIR", C.base_dir())
-    args = [SERVER, "--pack", pack["name"]] + (["--target", f"{target:g}"] if target else [])
+    args = [SERVER, "--pack", pack["name"]] + (["--target", f"{target:g}"] if target else []) + (
+        ["--headset-profile", profile] if profile else [])
     servers = {"optimizer": {"command": sys.executable, "args": args, "env": env}}
     con = pack.get("connector") or {}
     cmd = os.path.expandvars(con.get("mcp_command") or "")
@@ -162,19 +163,26 @@ def _expand(cmd, rep):
     return out
 
 
-def build(pack_name, agent="claude-code", headset=False, target=None):
+def build(pack_name, agent="claude-code", headset=False, target=None, profile=None):
     """(the command, the prompt) for one run; nothing is started."""
     pack = P.load(pack_name)
+    if profile:
+        from engine import headsets as H
+        H.get(profile)
     picked = C.target_hz(target) if target is not None else None      # the toolbox is told only a picked one
     target = picked or float(pack.get("target", C.DEFAULT_TARGET_FPS))
+    if profile:
+        H.check_target(profile, target)
     a = _agent(agent)
     program = shutil.which(a.get("program", "")) or a.get("program", "")
-    cfg, allow = write_mcp_config(pack, picked), allow_patterns(pack)
+    cfg, allow = write_mcp_config(pack, picked, profile), allow_patterns(pack)
     rep = {"{program}": program, "{mcp_config}": cfg, "{allow}": ",".join(allow)}
     rep.update(agent_parts(a, cfg, allow))
     cmd = _expand(a["cmd"], rep)
     with open(JOB, encoding="utf-8") as f:
-        prompt = f.read() + (HEADSET_LINE if headset else SIM_LINE) + target_line(target)
+        prompt = f.read() + (HEADSET_LINE if headset else SIM_LINE) + target_line(target) + (
+            f"**This run is tuned for a {H.get(profile)['label']}** (picked by the person; the toolbox knows it).\n"
+            if profile else "")
     return cmd, prompt
 
 
@@ -240,12 +248,12 @@ def _run_file(game):
     return os.path.join(agent_dir(game), "run.json")
 
 
-def run(pack_name, agent, headset, target=None):
-    cmd, prompt = build(pack_name, agent, headset, target)
+def run(pack_name, agent, headset, target=None, profile=None):
+    cmd, prompt = build(pack_name, agent, headset, target, profile)
     d = agent_dir(pack_name)
     if target is not None:
         with open(os.path.join(C.game_dir(pack_name), "target.json"), "w", encoding="utf-8") as f:
-            json.dump({"target": C.target_hz(target)}, f)
+            json.dump({"target": C.target_hz(target), "profile": profile}, f)
     log = open(os.path.join(d, "agent.log"), "a", encoding="utf-8")
     log.write(f"\n==== {time.strftime('%Y-%m-%d %H:%M:%S')} {agent} {'headset' if headset else 'pretend headset'}"
               f"{f', target {float(target):g}' if target else ''}\n")
@@ -308,6 +316,7 @@ def main(argv):
     pack = argv[0]
     agent = argv[argv.index("--agent") + 1] if "--agent" in argv else "claude-code"
     target = argv[argv.index("--target") + 1] if "--target" in argv and argv.index("--target") + 1 < len(argv) else None
+    profile = _opt(argv, "--headset-profile")
     if "--last-target" in argv:                 # the window asks which target was picked last for this game
         t = last_target(pack)
         print(f"{t:g}" if t else "")
@@ -320,11 +329,11 @@ def main(argv):
             print(line)
         return 0
     if "--show" in argv:
-        cmd, _ = build(pack, agent, "--headset" in argv, target)
+        cmd, _ = build(pack, agent, "--headset" in argv, target, profile)
         print(" ".join(f'"{c}"' if (" " in c or not c) else c for c in cmd))
         return 0
     try:
-        return run(pack, agent, "--headset" in argv, target)
+        return run(pack, agent, "--headset" in argv, target, profile)
     except SystemExit as e:
         print(e)
         return 2
