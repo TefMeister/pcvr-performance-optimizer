@@ -38,6 +38,26 @@ are marked "needs the AI version": for those, take the **AI-assisted** download 
 Windows may say "Unknown Publisher" (the program is not signed): **More info**, then **Run anyway**.
 The program and its folders keep the old name `TheOptimizer`, so earlier runs and their backups are still found.
 
+## Recording a before / during / after video (optional)
+
+For showing what it did: three videos, each with a panel that shows the frame rate (from the frame meter), the
+slowest frame, the headset and the game's graphics settings as they are at that moment. Only windows are recorded
+(the pretend headset's picture of the game, the panel, and in the "during" video this app's window), never the screen,
+so nothing else of your PC is in them. Needs **OBS Studio 30 or newer** (obsproject.com), closed before you start,
+and `python -m pip install obsws-python`. Files go to your Videos folder, `PCVR Performance Optimizer`.
+Commands are typed in the program's folder.
+
+1. **Before:** `python runner/standalone.py resident-evil-village --showcase 120 --headset-profile quest3 --target 72`
+   starts the game as it is, into play, and looks around slowly for 2 minutes, then quits it (no setting changed).
+   When the game shows in the pretend headset's window, in a second window:
+   `python runner/showcase_obs.py start "BEFORE - the game as it is" --pack resident-evil-village --headset quest3 --target 72`,
+   and `python runner/showcase_obs.py stop` before it quits.
+2. **During:** open the app and press **Start**; when the game first shows:
+   `python runner/showcase_obs.py start "DURING - the optimizer at work" --pack resident-evil-village --headset quest3 --target 72 --with-app`,
+   and `stop` when the result is in the window. The game restarts between settings; the recording follows it.
+3. **After:** the same as 1 with `"AFTER - the optimizer's settings"`.
+4. `python runner/showcase_obs.py done` closes OBS and puts its own profile and scenes back as they were.
+
 ## Contact
 
 Please open a [GitHub issue](https://github.com/TefMeister/pcvr-performance-optimizer/issues).

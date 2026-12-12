@@ -23,6 +23,7 @@ the same day, without the part that changed settings while playing (Tefa: "pleas
     python -m engine.cli undo <game>                 every changed file back as it was before the first change
     python -m engine.cli saves keep <pack> "<name>" [--from <file>]
                                                      keep a save under a name (a pack with named saves; game closed)
+    python -m engine.cli overlay <pack> [--label X]   a live text panel for videos (frame rate, settings), twice a second
     python -m engine.cli share <pack> [--url|--json] the newest tour as a shareable report (scrubbed), and its GitHub address
     python -m engine.cli headsets [--json]          the headset profiles, and the headset found on this PC
     python -m engine.cli saves list <pack>           the named saves (each one is a spot the tour visits)
@@ -500,6 +501,21 @@ def main(argv):
     simple = {"readers": cmd_readers, "profiles": cmd_profiles}
     if cmd in simple:
         return simple[cmd]()
+    if cmd == "overlay":
+        from engine import overlay as OV
+        if not rest:
+            C.say("usage: python -m engine.cli overlay <pack> [--label BEFORE] [--file <path>] [--seconds N] "
+                  "[--headset quest3] [--target 72]")
+            return 2
+        hl = None
+        if arg(rest, "--headset", None):
+            from engine import headsets as H
+            hl = H.get(arg(rest, "--headset", None))["label"]
+        secs = arg(rest, "--seconds", None)
+        tgt = arg(rest, "--target", None)
+        OV.run(rest[0], arg(rest, "--label", ""), arg(rest, "--file", None), float(secs) if secs else None, hl,
+               float(tgt) if tgt else None)
+        return 0
     if cmd == "share":
         from engine import share as SH
         if not rest:

@@ -175,6 +175,109 @@
    }
   ]
  },
+ "shown": [
+  {
+   "label": "Picture quality (render scale)",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "ImageQualityRate"
+  },
+  {
+   "label": "Anti-aliasing",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "AntiAliasing",
+   "map": {
+    "FXAA_TAA": "FXAA + TAA",
+    "TAA": "TAA",
+    "FXAA": "FXAA",
+    "OFF": "off"
+   }
+  },
+  {
+   "label": "Mesh quality",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "MeshQuality"
+  },
+  {
+   "label": "Shadows",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "ShadowQuality"
+  },
+  {
+   "label": "Contact shadows",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "ContactShadowSetting",
+   "map": {
+    "true": "on",
+    "false": "off",
+    "ON": "on",
+    "OFF": "off"
+   }
+  },
+  {
+   "label": "Ambient occlusion",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "AOSetting"
+  },
+  {
+   "label": "Screen-space reflections",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "SSRSetting",
+   "map": {
+    "true": "on",
+    "false": "off",
+    "ON": "on",
+    "OFF": "off"
+   }
+  },
+  {
+   "label": "Subsurface scattering",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "SSSSSetting",
+   "map": {
+    "true": "on",
+    "false": "off",
+    "ON": "on",
+    "OFF": "off"
+   }
+  },
+  {
+   "label": "Ray tracing AO",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "RayTracingAOSetting",
+   "map": {
+    "true": "on",
+    "false": "off",
+    "ON": "on",
+    "OFF": "off"
+   }
+  },
+  {
+   "label": "Texture filtering",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "SamplerQuality",
+   "map": {
+    "Anisotropic16": "16x anisotropic",
+    "Anisotropic8": "8x anisotropic",
+    "Anisotropic4": "4x anisotropic"
+   }
+  },
+  {
+   "label": "Variable rate shading",
+   "file": "{exe_dir}\\config.ini",
+   "section": "[RenderConfig]",
+   "key": "VRSSetting"
+  }
+ ],
  "named_saves": {
   "save_dir": "{steam}\\userdata\\*\\1196590\\remote\\win64_save",
   "slot_file": "data001Slot.bin",

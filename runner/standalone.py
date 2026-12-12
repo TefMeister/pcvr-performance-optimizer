@@ -9,6 +9,10 @@ judgement). It drives the same toolbox the AI drives, with the same safety rules
 
     python runner/standalone.py <pack> [--target 90] [--headset-profile quest3] [--headset]
     python runner/standalone.py <pack> --check        can this pack run with no AI? (and why not)
+    python runner/standalone.py <pack> --showcase 90 [--headset-profile quest3] [--target 72]
+                                                      for a video: the game to its first spot, a slow look around for
+                                                      90 s, then its own quit, every save put back; NO setting is changed
+                                                      and no tour is started (a tuned tour's result is never touched)
 
 to_play steps it walks: wait (seconds), vr_press, wait_log (the game's own log), snapshot, and loop {"max", "until_log",
 "steps"} (the steps in order, again and again, until the log says until_log; after max rounds: stop). A connector_call,
@@ -216,6 +220,57 @@ class Run:
         return self.stop(f"no end after {MAX_STEPS} steps")
 
 
+def showcase(pack_name, seconds, profile=None, target=None):
+    """A video's before / after part: reach the pack's first spot, look around for `seconds`, quit. No tour."""
+    from engine import look as L
+    from engine import spots as SP
+    from engine import headsets as H
+    from toolbox import game as G
+    r = Run(pack_name, target=target, profile=profile)
+    box, pack = r.box, r.box.pack
+    res, _ = r.call("preflight", headset=False)
+    if not res.get("ok"):
+        print("not ready: " + res.get("say", ""))
+        return 1
+    SP.find(r.game, pack)
+    spots = SP.active(r.game)
+    if not spots:
+        print("no spot to show")
+        return 1
+    spot = spots[0]
+    reach = spot["reach"]
+    G.set_launch_env(pack, reach["value"] if reach["kind"] == "launch_env" else {})
+    if reach["kind"] in ("save_slot", "named_save"):
+        ok, said = G.swap_start(pack, reach["value"])
+        if not ok:
+            print("the save could not be put in place: " + said)
+            return 1
+    if profile:
+        r.log(H.sim_apply(r.game, profile, float(target or C.DEFAULT_TARGET_FPS)))
+    try:
+        res, err = r.call("launch_game", headset=False)
+        if err or not res.get("launched"):
+            print("the game did not start")
+            return 1
+        if r.steps(pack.get("to_play")) is False:
+            print("the way into play did not go as the pack says")
+            return 1
+        r.call("snapshot", label=f"showcase at {spot['label']}")
+        r.wait(10)
+        t0 = time.time()
+        while time.time() - t0 < float(seconds) and box._running():
+            L.look_around()
+        return 0
+    finally:
+        if box._running():
+            r.call("quit_game")
+        else:
+            G.vrbench_off(pack)
+        if G.swap_in_force(pack):
+            G.swap_end(pack)
+        print("showcase done: the game closed by its own quit, every save put back")
+
+
 def _opt(argv, name):
     return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
 
@@ -225,6 +280,8 @@ def main(argv):
         print(__doc__.strip())
         return 2
     pack = P.load(argv[0])
+    if "--showcase" in argv:
+        return showcase(argv[0], _opt(argv, "--showcase") or 60, _opt(argv, "--headset-profile"), _opt(argv, "--target"))
     probs = problems(pack)
     if "--check" in argv:
         print("runs with no AI" if not probs else "needs the AI: " + "; ".join(probs))

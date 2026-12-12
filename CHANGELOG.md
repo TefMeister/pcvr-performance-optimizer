@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.20, 2026-12-12: before / during / after videos (OPT-056)
+
+- A video panel: the frame rate, the slowest frame, late frames, the target, the headset, the picture size the game
+  asks for, and every setting (the ones the app changes and, read only, the game's main graphics settings) as they
+  are now; rewritten twice a second (`python -m engine.cli overlay <pack>`).
+- `runner/showcase_obs.py`: records the pretend headset's picture of the game, the panel and (with `--with-app`) the
+  app's window into one 1920 x 1080 video with OBS, in its own OBS profile; never the screen. It refuses an OBS that
+  is already open and puts OBS's last-used profile and scenes back when done.
+- `runner/standalone.py <pack> --showcase <seconds>`: the game to its first place and a slow look around, then its own
+  quit; no setting changed, no tour (the "before" and "after" videos).
+- Resident Evil Village's pack lists its main graphics settings for the panel (read only).
+- Tests: `tests/overlay_test.py`.
+
 ## 0.1.19, 2026-12-12: the Standalone download fixed (a stranger's install; FAULTS F-396, F-397, F-398)
 
 - The installer copies the Standalone marker, so the installed Standalone version opens with no AI (it opened as the
