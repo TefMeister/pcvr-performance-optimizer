@@ -205,6 +205,10 @@ class Box:
             raise Refused("there is no spot to reach now: call next_step")
         spot = SP.get(self.game, tour["at"])
         reach = spot["reach"]
+        if (tour.get("here") == tour["at"] and self._running() and not tour.get("need_restart")
+                and reach["kind"] in ("launch_env", "named_save", "save_slot", "agent_call")):
+            return {"say": f"the game already stands at {spot['label']}: no restart needed. Now: spot_arrived",
+                    "already_here": True}                # 2026-12-12: the final lap restarted for the spot it was at
         if reach["kind"] != "launch_env":
             G.set_launch_env(self.pack, {})          # a level jump is given only to the launch for its own spot
         if reach["kind"] == "launch_env":
@@ -295,7 +299,7 @@ class Box:
         if why and not rows:
             raise Refused(why)
         v = T.measured(self.game, rows, gpu)
-        last = T.load(self.game)["spots"].get(tour["at"], {}).get("last") or {}
+        last = T.load(self.game).get("last_measure") or {}      # THIS measure's numbers, never an earlier one's
         from engine import decide as D
         return {"verdict": v, "summary": last.get("summary"),
                 "say": D.plain(last.get("summary"), gpu, v) if last else f"measured: {v['result']}"}
@@ -462,33 +466,33 @@ def write_progress(box, doing="", last=""):
 NO_ARGS = {"type": "object", "properties": {}}
 WAIT_MAX_S = 30                  # one wait call; a longer load is several calls with a check between
 TOOLS = {
-    "preflight": ("Check that everything is in place before a launch (the pack, the VR files, the meter, the claim).",
+    "preflight": ("Step 1 of every run. Checks the game pack is complete, the game and its launcher are found, the VR files sit beside the launcher, no modding session holds the game, and switches the frame meter on for this game. Returns ok, problems and notes (the target, the headset, guessed pack lines). ok false: call stop with its say, then result. launch_game is refused until a preflight passed in the last hour.",
                   {"type": "object", "properties": {"headset": {"type": "boolean"}}}),
-    "launch_game": ("Launch the game by its pack's launcher (refused unless preflight passed).",
+    "launch_game": ("Start the game with its pack's own launcher (headset: true only when the job says the person wears it). Refused without a passing preflight, without the VR files, while the game already runs, or while a modding session holds it. Waits up to 3 minutes; launched false = a failed launch (call game_state, then try once more; three failed launches in a row: stop). Then walk the to_play steps it returns.",
                     {"type": "object", "properties": {"headset": {"type": "boolean"}}}),
-    "quit_game": ("Close the game by its own quit (never a kill); puts any swapped save back.", NO_ARGS),
-    "game_state": ("Is the game running, did it crash, does its connector answer.", NO_ARGS),
-    "spots_find": ("Start the tour: find every spot (save slots, levels) and read the settings' start values.", NO_ARGS),
-    "next_step": ("What to do next, in plain words, with the tool to call.", NO_ARGS),
-    "spot_reach": ("Get the current spot ready: a save slot swapped in (game closed), or a console jump sent.", NO_ARGS),
-    "spot_arrived": ("Say the spot is reached and in play; live-only settings are sent again.",
+    "quit_game": ("Close the game by its OWN quit (console, Game Bridge or its window's close: what the pack says), never a kill; then puts any swapped save back and switches VR Bench off. If it says the game is still running, do not try again: stop.", NO_ARGS),
+    "game_state": ("Is the game running; if it stopped, did it crash (a crash line in its log or a crash reporter); does its connector answer. Use between to_play steps and after anything surprising.", NO_ARGS),
+    "spots_find": ("Step 2: starts the tour. Finds every spot the pack can reach (named saves, levels, saves loaded by a connector call) and reads each setting's value now. No spot found: stop.", NO_ARGS),
+    "next_step": ("The loop's one question: what to do now. Returns do (reach, settle_wait, godmode, look_and_measure, set, connector_cost, apply_all, finish, stop) with plain words and the values to use. Do exactly that, then ask again.", NO_ARGS),
+    "spot_reach": ("Get the current spot ready. A save (save slot or named save) is swapped in with the game closed; a level given at the start is set for the next launch (game closed); a connector call is RETURNED for you to make word for word (game running); a console jump is sent. If it refuses saying quit first: quit_game, then spot_reach again. Then launch_game if the game is closed, walk to_play, and spot_arrived.", NO_ARGS),
+    "spot_arrived": ("Say the game is in play at the spot (label: a short place name, optional). Live-only settings are sent to the game again (a start forgets them).",
                      {"type": "object", "properties": {"label": {"type": "string"}}}),
-    "settle_wait": ("Wait until the frame times are steady at the spot.", NO_ARGS),
-    "look_and_measure": ("Turn the pretend head a full circle and measure every frame meanwhile.", NO_ARGS),
-    "setting_set": ("Change one setting to one of its steps, as next_step said.",
+    "settle_wait": ("Wait (up to a minute) until the frame rate stops moving at the spot, before measuring.", NO_ARGS),
+    "look_and_measure": ("Turn the pretend head a full circle in 12 steps (30 s) while the frame meter records every frame; returns the verdict (holds / fails / too short, card- or processor-limited) and the numbers. Do nothing in the game meanwhile. Refused when the game is not running (report_crash if it crashed).", NO_ARGS),
+    "setting_set": ("Change ONE setting (knob) to one of its steps (to), exactly as next_step said; nothing else ever changes a setting. A live-safe setting changes in the running game; any other is written to its file with the game closed (refused while it runs: quit_game, then set it again).",
                     {"type": "object", "properties": {"knob": {"type": "string"}, "to": {"type": "string"}},
                      "required": ["knob", "to"]}),
-    "godmode": ("Switch the game's god mode on at this spot (only when the pack has one; once per spot).", NO_ARGS),
-    "report_crash": ("Tell the tour the game crashed on the way to, or at, the spot.", NO_ARGS),
-    "report_death": ("Tell the tour the player died at the spot.", NO_ARGS),
-    "connector_cost": ("Record the connector's own cost (frame ms with and without it); without numbers: not measured.",
+    "godmode": ("Switch the game's god mode on at this spot, when the pack has one (once per spot).", NO_ARGS),
+    "report_crash": ("The game stopped on the way to or at the spot. It tells a crash (crash line or reporter) from a stop with no sign; the spot is retried, then left as unreachable. Then next_step.", NO_ARGS),
+    "report_death": ("The player died at the spot (twice = unsafe, the spot is skipped). Then next_step.", NO_ARGS),
+    "connector_cost": ("Record the connector's own cost per frame (with_ms, without_ms). Called with no numbers it records 'not measured' (this version does not measure it).",
                        {"type": "object", "properties": {"with_ms": {"type": "number"},
                                                          "without_ms": {"type": "number"}}}),
-    "apply_all": ("Write every setting to where the game keeps it (the game must be closed).", NO_ARGS),
-    "result": ("Write the result for the person (result.txt) and return it.", NO_ARGS),
-    "stop": ("Stop the run: quit the game by its own quit, put every save back, write the result.",
+    "apply_all": ("Write every final setting to where the game keeps it (only with the game closed: quit_game first). Report-only settings are never written.", NO_ARGS),
+    "result": ("Write the result for the person (result.txt, and the tour card for Gold Digger) and return its lines. The last call of every run.", NO_ARGS),
+    "stop": ("Stop the run (why: a short plain reason): quits the game by its own quit, puts every save back, switches VR Bench off, then call result and end.",
              {"type": "object", "properties": {"why": {"type": "string"}}}),
-    "wait": ("Pause for a few seconds (at most 30) while the game loads, then say whether it still runs.",
+    "wait": ("Pause 1 to 30 seconds while the game loads (you have no clock of your own); says whether the game still runs. A longer wait is several calls with the step's check between.",
              {"type": "object", "properties": {"seconds": {"type": "number"}}, "required": ["seconds"]}),
     "vr_press": ("One press of a pretend controller's button (a, b, x, y, menu, trigger, squeeze, stick_click) or one "
                  "push of its stick (up, down, left, right), for a pack whose to_play steps say vr_press. Only while "

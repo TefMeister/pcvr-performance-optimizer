@@ -96,8 +96,9 @@ def result(game):
                      f"frames than that, so every spot was judged against {slow[0]:.0f}. Set the headset (or the pretend "
                      f"headset) to {tour['target']:g} Hz to tune for that rate.")
     lines.append("")
+    lines += story_lines(tour)
     measured = [sid for sid, e in tour["spots"].items() if e.get("last") and e["status"] == "done"]
-    lines.append("The spots, worst first:")
+    lines.append("The spots now, worst first:")
     for n, sid in enumerate(sorted(measured, key=lambda s: _rank_key(tour, s)), 1):
         mark = "  (the tuning spot)" if sid == tour.get("tuning_spot") else ""
         lines.append(f"  {n}. {T.spot_words(tour, sid)}{mark}")
@@ -165,6 +166,68 @@ def result(game):
     elif tour.get("shelved"):
         lines.append("  " + tour["shelved"])
     return lines
+
+
+def _nums(s):
+    if not s:
+        return "not measured"
+    return f"{s['fps']:g} a second, slowest 1% {s['low1_fps']:g}, {s['late_pct']:g}% late"
+
+
+def story_lines(tour):
+    """OPT-036 (Tefa 2026-12-12: "log the beginning fps and graphics settings and then after the run has ended, what
+    it found and what made the improvements, if at all"): where it started, what each change did, before and after."""
+    knobs = {k["id"]: k for k in tour["knobs"]}
+    out = ["WHERE IT STARTED", "  Settings:"]
+    for k in tour["knobs"]:
+        s = tour["start"].get(k["id"])
+        out.append(f"    {k['label']}: " + (_value(k, s) if s is not None else "not known"))
+    out.append("  Each place at the first visit:")
+    for sid, e in tour["spots"].items():
+        f = (e.get("first") or {})
+        if not f:
+            continue
+        gpu = (f.get("gpu") or {}).get("load_avg")
+        out.append(f"    {e.get('label') or sid}: {_nums(f.get('summary'))}"
+                   + (f", graphics card {gpu:g}% busy" if gpu is not None else ""))
+    out += ["", "WHAT IT TRIED, AND WHAT HELPED"]
+    changes = [c for c in tour.get("changes") or [] if c.get("knob") and c.get("dir") in ("raise", "lower")]
+    allc = tour.get("changes") or []
+    if not changes:
+        why = [c["note"] for c in allc if c.get("note")]
+        out.append("  No setting was changed" + (f": {why[-1]}" if why else "."))
+    for c in changes:
+        k = knobs.get(c["knob"], {"label": c["knob"], "steps": []})
+        i = allc.index(c)
+        back = next((d for d in allc[i + 1:] if d.get("knob") == c["knob"]), None)
+        kept = not (back and back.get("dir") == "back")
+        b, a = c.get("before") or {}, c.get("after") or {}
+        what = (f"{_value(k, c['from'])} -> {_value(k, c['to'])}" if c.get("from") is not None and c.get("to") is not None
+                else c["dir"])
+        place = (tour["spots"].get(c.get("spot") or "", {}) or {}).get("label") or c.get("spot") or "the tuning spot"
+        eff = ""
+        if b.get("fps") and a.get("fps"):
+            eff = (f": {b['fps']:g} -> {a['fps']:g} a second, slowest 1% {b.get('low1_fps', 0):g} -> "
+                   f"{a.get('low1_fps', 0):g}, late {b.get('late_pct', 0):g}% -> {a.get('late_pct', 0):g}%")
+        verdict = "KEPT" if kept else "put back" + (f" ({c['result']})" if "guard" in str(c.get("result")) or
+                                                    "no help" in str(c.get("result")) else "")
+        out.append(f"  {k['label']} {what} at {place}{eff}: {verdict}")
+    out += ["", "BEFORE AND AFTER, EACH PLACE (first visit -> the last measure)"]
+    better = 0
+    rows = 0
+    for sid, e in tour["spots"].items():
+        f, l = (e.get("first") or {}).get("summary"), (e.get("last") or {}).get("summary")
+        if not f or not l:
+            continue
+        rows += 1
+        d = l["low1_fps"] - f["low1_fps"]
+        word = "better" if d >= 1 or f["late_pct"] - l["late_pct"] >= 1 else ("worse" if d <= -1 else "about the same")
+        better += word == "better"
+        out.append(f"  {e.get('label') or sid}: {_nums(f)} -> {_nums(l)}: {word}")
+    if rows:
+        out.append(f"  In short: {better} of {rows} place(s) better than at the start.")
+    out.append("")
+    return out
 
 
 def survey_lines(tour):

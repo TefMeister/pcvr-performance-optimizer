@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.12 (being built), 2026-12-12: other AI agents can use it, and learn to (the feature round, part 9: OPT-011)
+
+- **AGENTS.md**, written for an AI: what the app is, the two MCP servers it gets and nothing else, the toolbox's tools
+  and what each refuses, the job's steps, how to learn a new game, how to practise.
+- Every toolbox tool's description now says when to use it, what it refuses and what to do next, so an agent can work
+  from `tools/list` alone.
+- `tests/dry_run.py --prepare` sets up the pretend game and prints exactly what ANY agent needs (the one MCP server,
+  its environment, the prompt); `--check <folder>` judges the run afterwards. `--agent <name>` still does it all.
+- `runner/agents.json`: **codex** (OpenAI Codex CLI) from its own docs: `codex exec` from stdin, read-only sandbox, its
+  shell tool and web search off, the servers as `-c mcp_servers...` with an allow-list; never run yet. **gemini-cli**
+  from its docs: its settings file is written (only our servers, the connector's tools allow-listed), but the runner
+  will not start it until its own shell and file tools can be switched off. Both say untested; README points at
+  AGENTS.md.
+- **The result tells the story** (OPT-036, Tefa: "log the beginning fps and graphics settings and then after the run
+  has ended, what it found and what made the improvements, if at all"): WHERE IT STARTED (every setting, every place's
+  frame rate, slowest 1%, late frames and card load at the first visit), WHAT IT TRIED, AND WHAT HELPED (each change
+  with its numbers before and after, kept or put back and why), BEFORE AND AFTER for each place, and how many places
+  ended better.
+- Fixed from the whole-job check: after the stepping guard refused a change, `look_and_measure` reported the new
+  verdict beside the older measure's numbers (the AI rightly stopped); it now reports each measure's own numbers.
+- Fixed from The Darkness tour: the final lap no longer restarts the game for the place it already stands at.
+- The first whole tour of a second game: The Darkness on the pretend headset (`docs/tours/the-darkness.md`).
+
 ## 0.1.11 (being built), 2026-12-12: each game's rules in the window (the feature round, part 8: OPT-010)
 
 - The picked game's rules (its floors: "DLSS never below Balanced", "view distance never lowered", "no screen effects

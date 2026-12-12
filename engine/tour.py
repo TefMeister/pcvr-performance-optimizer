@@ -312,6 +312,7 @@ def measured(game, rows, gpu):
     rec = {"summary": summary, "gpu": gpu, "verdict": v, "levels": dict(tour["levels"]),
            "when": time.strftime("%Y-%m-%d %H:%M:%S")}
     _marker(tour, sid, "measured")
+    tour["last_measure"] = rec          # what this very measure said (a refused change puts the spot's "last" back)
     ph = tour["phase"]
     if ph == "tuning" and v["result"] == "short":
         tour["short_tries"] += 1

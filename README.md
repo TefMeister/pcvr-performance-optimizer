@@ -1,6 +1,6 @@
 # The Optimizer
 
-> 🔧 **0.1.11, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> 🔧 **0.1.12, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
 > headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
@@ -128,22 +128,24 @@ Nothing else is changed on your PC: no service, no startup entry, no administrat
 
 ## Which AI can run it
 
-Right now, **Claude Code**: it is the only AI set up in the app and the only one tested. Any other AI agent could do the
-job in principle, if it can do all three of these:
+**Claude Code** is the one set up in the window and the only one tested. Any other AI agent can do the job if it can
+(1) use MCP servers (the plug-in standard many AI tools now support), (2) work through the job on its own from one
+prompt, and (3) be locked to those servers' tools only: no shell, no writing files, no web.
 
-1. connect to MCP servers (the plug-in standard many AI tools now support): it is given The Optimizer's toolbox and the
-   game's connector, nothing else;
-2. work through the whole job on its own from one prompt (`job/job.md`), with nobody there to answer its questions;
-3. be locked to those tools only: no shell, no writing files, no web.
-
-None has been tried yet. To add one, put its command line in `runner/agents.json`, in the same shape as Claude Code's
-entry, and please open an issue to say how it went.
+**[AGENTS.md](AGENTS.md) is written for the AI itself:** what the app is, the toolbox's tools and their safety rules,
+the job's steps, and how to practise with a pretend game (`tests/dry_run.py --prepare`) with no game and no headset.
+`runner/agents.json` also has entries for OpenAI's Codex CLI and Google's Gemini CLI, written from their own docs and
+marked untested (Gemini is not started yet: its docs did not show how to switch its own tools off). If you try one,
+please open an issue to say how it went.
 
 ## Where it has been used
 
 - **Silent Hill 2** (the remake, in UEVR): the first real runs, with the pretend headset and then a real one. Two town
   spots went from about 67 to an average of 72 frames a second after four changes; the processor turned out to be the
   ceiling there.
+- **The Darkness** (our PC port of the Xbox 360 game), 2026-12-12, pretend headset, on a test copy of the port: five
+  places, all short of 72 on their slowest frames at the drawing size 2 x 3; at 2 x 2 four of five got better (the
+  otherworld 74 to 89 a second), and what is left is the processor. Notes: `docs/tours/the-darkness.md`.
 - **The Legend of Zelda: Breath of the Wild** ([BetterVR](https://github.com/Crementif/BotW-BetterVR), Cemu): the test
   that started The Optimizer, done by hand the same day it was built, with the same method. The picture was measured at
   several sizes on the pretend headset, and the advice was 1.5x instead of 2x: Tefa found it made a big difference in

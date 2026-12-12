@@ -141,6 +141,12 @@ def toolbox_reach():
         check(False, "launch_env: refused while the game runs")
     except tools.Refused as e:
         check("quit_game first" in str(e), "launch_env: refused while the game runs (quit first)")
+    tr = TR.load("dark-t")
+    tr["here"] = tr["at"]
+    TR.save("dark-t", tr)
+    check(box.spot_reach().get("already_here"), "a spot the running game already stands at is reached with no restart")
+    tr["here"] = None
+    TR.save("dark-t", tr)
     os.environ["OPTIMIZER_FAKE_RUNNING"] = "0"
     res = box.spot_reach()
     check("set for the next start" in res["say"] and G.launch_env(box.pack).get("DK_DEVMENU") == "1",

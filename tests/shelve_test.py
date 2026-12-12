@@ -69,6 +69,11 @@ def main():
           "Gold Digger got the card, under the game's Lanes project, on the shelf 'optimizer'")
     check("shelved for Gold Digger" in lines[-1] and "shelved for Gold Digger" in open(
         os.path.join(card, "result.txt"), encoding="utf-8").read(), "the result says it was shelved (the card's copy too)")
+    text = "\n".join(lines)
+    check("WHERE IT STARTED" in text and "Shadows: 1" in text and "60 a second" in text,
+          "the result logs the starting settings and each place's first frame rate (OPT-036)")
+    check("WHAT IT TRIED, AND WHAT HELPED" in text and "Shadows 1 -> 0" in text and ": KEPT" in text
+          and "1 of 1 place(s) better" in text, "the result says what was changed, what it did, and before / after")
     os.remove(got)
     F.result("sg")
     check(not os.path.exists(got), "shelved once per tour, not at every result")

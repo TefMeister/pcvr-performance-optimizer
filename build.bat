@@ -17,6 +17,7 @@ if exist "%HERE%meter\dist\lanes_tune_meter.dll" (
    copy /y "%HERE%meter\dist\lanes_tune_meter.*" "%HERE%dist\meter\dist\" >nul
 )
 copy /y "%HERE%README.md" "%HERE%dist\" >nul
+copy /y "%HERE%AGENTS.md" "%HERE%dist\" >nul
 copy /y "%HERE%LICENSE" "%HERE%dist\" >nul
 copy /y "%HERE%install.ps1" "%HERE%dist\" >nul
 echo BUILD OK: %HERE%dist

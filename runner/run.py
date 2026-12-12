@@ -45,6 +45,19 @@ def agents():
         return json.load(f)
 
 
+def _agent(name):
+    """An agent's entry, refused in plain words when it has no command line or is not safe to run yet."""
+    all_ = agents()
+    if name not in all_:
+        raise SystemExit(f"run: no agent '{name}' (agents.json has: {', '.join(all_)})")
+    a = all_[name]
+    if not a.get("cmd"):
+        raise SystemExit(f"run: '{name}' has no command line yet ({a.get('note', '')})")
+    if a.get("runnable") is False:
+        raise SystemExit(f"run: '{name}' is not started by The Optimizer yet: {a.get('why_not', '')}")
+    return a
+
+
 def agent_dir(game):
     return os.path.join(C.game_dir(game), "agent")
 
@@ -92,17 +105,74 @@ def allow_patterns(pack):
     return out
 
 
+def _toml(v):
+    """A value written the way TOML reads it (a -c override for Codex)."""
+    if isinstance(v, str):
+        return json.dumps(v)
+    if isinstance(v, list):
+        return "[" + ", ".join(_toml(x) for x in v) + "]"
+    if isinstance(v, dict):
+        return "{" + ", ".join(f"{json.dumps(k)} = {_toml(x)}" for k, x in v.items()) + "}"
+    return json.dumps(v)
+
+
+def agent_parts(a, cfg_path, allow):
+    """What an agent's own config needs beyond its command line: Codex's -c overrides ({mcp_c}), Gemini's project
+    settings file and server names ({servers}). Claude Code reads cfg_path as it is."""
+    with open(cfg_path, encoding="utf-8") as f:
+        servers = json.load(f)["mcpServers"]
+    fmt = a.get("mcp_format", "claude-json")
+    only = {}                                   # server -> its allowed tools (None = all)
+    for pat in allow:
+        _, srv, tool = pat.split("__", 2)
+        only.setdefault(srv, [])
+        if tool == "*":
+            only[srv] = None
+        elif only[srv] is not None:
+            only[srv].append(tool)
+    if fmt == "codex-c":
+        out = []
+        for name, s in servers.items():
+            for key in ("command", "args", "env"):
+                if s.get(key) is not None:
+                    out += ["-c", f"mcp_servers.{name}.{key}={_toml(s[key])}"]
+            if only.get(name):
+                out += ["-c", f"mcp_servers.{name}.enabled_tools={_toml(only[name])}"]
+        return {"{mcp_c}": out}
+    if fmt == "gemini-settings":
+        gs = {"mcpServers": {}, "mcp": {"allowed": list(servers)}}
+        for name, s in servers.items():
+            e = {k: s[k] for k in ("command", "args", "env") if s.get(k) is not None}
+            if only.get(name):
+                e["includeTools"] = only[name]
+            gs["mcpServers"][name] = e
+        d = os.path.join(os.path.dirname(cfg_path), ".gemini")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "settings.json"), "w", encoding="utf-8") as f:
+            json.dump(gs, f, indent=1)
+        return {"{servers}": ",".join(servers)}
+    return {}
+
+
+def _expand(cmd, rep):
+    out = []
+    for x in cmd:
+        v = rep.get(x, x)
+        out += v if isinstance(v, list) else [v]
+    return out
+
+
 def build(pack_name, agent="claude-code", headset=False, target=None):
     """(the command, the prompt) for one run; nothing is started."""
     pack = P.load(pack_name)
     picked = C.target_hz(target) if target is not None else None      # the toolbox is told only a picked one
     target = picked or float(pack.get("target", C.DEFAULT_TARGET_FPS))
-    a = agents()[agent]
-    if not a.get("cmd"):
-        raise SystemExit(f"run: '{agent}' has no command line yet ({a.get('note', '')})")
+    a = _agent(agent)
     program = shutil.which(a.get("program", "")) or a.get("program", "")
-    rep = {"{program}": program, "{mcp_config}": write_mcp_config(pack, picked), "{allow}": ",".join(allow_patterns(pack))}
-    cmd = [rep.get(x, x) for x in a["cmd"]]
+    cfg, allow = write_mcp_config(pack, picked), allow_patterns(pack)
+    rep = {"{program}": program, "{mcp_config}": cfg, "{allow}": ",".join(allow)}
+    rep.update(agent_parts(a, cfg, allow))
+    cmd = _expand(a["cmd"], rep)
     with open(JOB, encoding="utf-8") as f:
         prompt = f.read() + (HEADSET_LINE if headset else SIM_LINE) + target_line(target)
     return cmd, prompt
@@ -116,9 +186,7 @@ def connectors():
 def build_learn(name, agent="claude-code", notes=None, project=None, connector=None):
     """(the command, the prompt, the folder) for a "learn this game" run: the read-only learn toolbox, and a live
     connector's look-only tools when one is named. Nothing is started."""
-    a = agents()[agent]
-    if not a.get("cmd"):
-        raise SystemExit(f"run: '{agent}' has no command line yet ({a.get('note', '')})")
+    a = _agent(agent)
     slug = C.slug(name)
     d = os.path.join(C.base_dir(), "drafts", slug + "-agent")
     os.makedirs(d, exist_ok=True)
@@ -144,7 +212,8 @@ def build_learn(name, agent="claude-code", notes=None, project=None, connector=N
         json.dump({"mcpServers": servers}, f, indent=1)
     program = shutil.which(a.get("program", "")) or a.get("program", "")
     rep = {"{program}": program, "{mcp_config}": cfg, "{allow}": ",".join(allow)}
-    cmd = [rep.get(x, x) for x in a["cmd"]]
+    rep.update(agent_parts(a, cfg, allow))
+    cmd = _expand(a["cmd"], rep)
     with open(LEARN_JOB, encoding="utf-8") as f:
         prompt = f.read() + f"\n\n**The game to learn: {name}** (its draft pack will be named '{slug}')." + (
             f" Its live connector is given to you: {connector} (look-only tools)." if connector else

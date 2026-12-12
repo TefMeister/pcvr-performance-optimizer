@@ -2,16 +2,75 @@
   "claude-code": {
     "label": "Claude Code",
     "program": "claude",
-    "cmd": ["{program}", "-p", "--mcp-config", "{mcp_config}", "--strict-mcp-config", "--tools", "",
-            "--allowedTools", "{allow}", "--output-format", "stream-json", "--verbose",
-            "--setting-sources", "project", "--disable-slash-commands", "--no-session-persistence"],
+    "cmd": [
+      "{program}",
+      "-p",
+      "--mcp-config",
+      "{mcp_config}",
+      "--strict-mcp-config",
+      "--tools",
+      "",
+      "--allowedTools",
+      "{allow}",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--setting-sources",
+      "project",
+      "--disable-slash-commands",
+      "--no-session-persistence"
+    ],
     "prompt_via": "stdin",
     "tested": true,
-    "note": "Run in the background in the game's own agent folder. --tools \"\" takes every built-in tool away (no shell, no files, no web); --strict-mcp-config and --allowedTools leave it only The Optimizer's toolbox and the game's connector. The run uses your own Claude account."
+    "note": "Run in the background in the game's own agent folder. --tools \"\" takes every built-in tool away (no shell, no files, no web); --strict-mcp-config and --allowedTools leave it only The Optimizer's toolbox and the game's connector. The run uses your own Claude account.",
+    "mcp_format": "claude-json",
+    "docs": "https://docs.claude.com/en/docs/claude-code/cli-reference"
+  },
+  "codex": {
+    "label": "OpenAI Codex CLI (untested)",
+    "program": "codex",
+    "cmd": [
+      "{program}",
+      "exec",
+      "--json",
+      "--sandbox",
+      "read-only",
+      "--ignore-user-config",
+      "-c",
+      "features.shell_tool=false",
+      "-c",
+      "web_search=\"disabled\"",
+      "{mcp_c}",
+      "-"
+    ],
+    "mcp_format": "codex-c",
+    "prompt_via": "stdin",
+    "tested": false,
+    "runnable": true,
+    "docs": "https://learn.chatgpt.com/docs/non-interactive-mode ; https://learn.chatgpt.com/docs/config-file/config-reference ; https://learn.chatgpt.com/codex/developer-commands?surface=cli",
+    "note": "From Codex's own docs (read 2026-12-12), NEVER RUN YET: `codex exec` reads the prompt from stdin with '-'; --sandbox read-only; --ignore-user-config so only these settings count (sign-in still from CODEX_HOME); features.shell_tool=false and web_search=\"disabled\" take the shell and the web away; each MCP server is given with -c mcp_servers.<id>.command/args/env and enabled_tools (an allow-list). Not confirmed by the docs: that dotted keys work through -c, and how its file-editing tool (apply_patch) is switched off (the read-only sandbox should refuse writes). Please open an issue when you have tried it."
+  },
+  "gemini-cli": {
+    "label": "Google Gemini CLI (untested, not safe to run yet)",
+    "program": "gemini",
+    "cmd": [
+      "{program}",
+      "--output-format",
+      "stream-json",
+      "--allowed-mcp-server-names",
+      "{servers}"
+    ],
+    "mcp_format": "gemini-settings",
+    "prompt_via": "stdin",
+    "tested": false,
+    "runnable": false,
+    "why_not": "its docs (read 2026-12-12) show how to give it only our MCP servers and only some of their tools (.gemini/settings.json: mcpServers with includeTools, mcp.allowed; --allowed-mcp-server-names), but not how to switch its own shell, file and web tools off in a run with nobody there (the Policy Engine page was not read). Until that is checked, The Optimizer will not start it.",
+    "docs": "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/headless.md ; https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md ; https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/cli-reference.md",
+    "note": "Headless with -p or piped stdin; --output-format stream-json; MCP tools are named mcp_<server>_<tool>, so server names here avoid underscores. The runner writes .gemini/settings.json in the game's agent folder (project settings)."
   },
   "other": {
     "label": "other MCP agents (untested)",
     "tested": false,
-    "note": "Any AI agent that runs on this PC can do the job if it has: (1) MCP servers over stdio (it is given runner/<game>/agent/mcp.json: the toolbox and the game's connector); (2) a mode that runs on its own from a prompt, with no one answering questions (the prompt is job/job.md); (3) a way to allow only those MCP tools and nothing else (no shell, no file writing). Not tried: The Optimizer is built and tested with Claude Code only. Add an entry here with its command line in the same shape as claude-code's."
+    "note": "Any other AI agent that runs on this PC can do the job if it has: (1) MCP servers over stdio (runner/<game>/agent/mcp.json holds them in the common mcpServers shape); (2) a mode that runs on its own from a prompt (job/job.md); (3) a way to allow only those MCP tools and nothing else (no shell, no file writing, no web). Read AGENTS.md, practise with tests/dry_run.py --prepare (the pretend game), add an entry here in the same shape, and please open an issue to say how it went."
   }
 }

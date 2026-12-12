@@ -57,6 +57,35 @@ def main():
     check(agents["claude-code"]["tested"] is True and agents["other"]["tested"] is False and agents["other"]["note"],
           "agents.json: Claude Code tested; other agents listed as untested, with what they need")
 
+    # other agents (OPT-011): Codex from its own docs, locked down; Gemini not started until its own tools can be off
+    cmd, _ = run.build("pretend", "codex")
+    joined = " ".join(cmd)
+    check(cmd[1] == "exec" and "--sandbox read-only" in joined and "features.shell_tool=false" in joined
+          and 'web_search="disabled"' in joined and cmd[-1] == "-" and "--ignore-user-config" in joined,
+          "codex: exec from stdin, read-only sandbox, no shell, no web, only these settings")
+    check("mcp_servers.optimizer.command=" in joined and "mcp_servers.optimizer.args=" in joined,
+          "codex: the toolbox given as its MCP server")
+    check(agents["codex"]["tested"] is False and agents["codex"]["docs"], "codex: marked untested, with its docs")
+    try:
+        run.build("pretend", "gemini-cli")
+        check(False, "gemini-cli: not started yet")
+    except SystemExit as e:
+        check("not started" in str(e), "gemini-cli: not started yet, and why")
+    from runner import run as RR
+    import tempfile as TF
+    cfgd = TF.mkdtemp()
+    cfg = os.path.join(cfgd, "mcp.json")
+    json.dump({"mcpServers": {"optimizer": {"command": "py", "args": []}, "uevr": {"command": "u.exe", "args": []}}},
+              open(cfg, "w"))
+    rep = RR.agent_parts({"mcp_format": "gemini-settings"}, cfg, ["mcp__optimizer__*", "mcp__uevr__uevr_get_player"])
+    gs = json.load(open(os.path.join(cfgd, ".gemini", "settings.json")))
+    check(rep["{servers}"] == "optimizer,uevr" and gs["mcp"]["allowed"] == ["optimizer", "uevr"]
+          and gs["mcpServers"]["uevr"]["includeTools"] == ["uevr_get_player"]
+          and "includeTools" not in gs["mcpServers"]["optimizer"],
+          "gemini-cli: its project settings hold only our servers, the connector's tools allow-listed")
+    check(os.path.isfile(os.path.join(ROOT, "AGENTS.md")) and "dry_run.py --prepare" in open(
+        os.path.join(ROOT, "AGENTS.md"), encoding="utf-8").read(), "AGENTS.md is there and says how to practise")
+
     # job_names_only_real_tools
     job = open(os.path.join(ROOT, "job", "job.md"), encoding="utf-8").read()
     named = set(re.findall(r"(?:[Cc]all|then) `([a-z_]+)`", job))     # "call `tool`": fields are not tools
