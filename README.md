@@ -31,7 +31,7 @@ protects your PC is inside those tools: they refuse what is not allowed.
 - **Windows**, your own copy of the game, a **PC VR headset over OpenXR**. The frame meter is 64-bit only.
 - **Python 3.12** (nothing else to install for it: The Optimizer uses only what comes with Python).
 - **An AI agent that can use MCP tools.** Tested only with [Claude Code](https://claude.com/claude-code). ⚠️ The AI's
-  run uses **your own AI account**, and a full tour costs tokens like any long job.
+  run uses **your own AI account**, and a full tour costs tokens like any long job. See **Which AI can run it** below.
 - **A game pack** for the game: one folder in `packs/` saying how to launch it, how to quit it, where its settings
   live and how to reach its spots. The first pack is **Silent Hill 2** (the remake, in UEVR).
 
@@ -56,6 +56,29 @@ and puts a **The Optimizer** icon on the desktop. No administrator rights are ne
    game by its own quit and puts your saves back.
 
 Tick **I'll wear the headset** to run with the real headset instead of the pretend one.
+
+## Which AI can run it
+
+Right now, **Claude Code**: it is the only AI set up in the app and the only one tested. Any other AI agent could do the
+job in principle, if it can do all three of these:
+
+1. connect to MCP servers (the plug-in standard many AI tools now support): it is given The Optimizer's toolbox and the
+   game's connector, nothing else;
+2. work through the whole job on its own from one prompt (`job/job.md`), with nobody there to answer its questions;
+3. be locked to those tools only: no shell, no writing files, no web.
+
+None has been tried yet. To add one, put its command line in `runner/agents.json`, in the same shape as Claude Code's
+entry, and please open an issue to say how it went.
+
+## Where it has been used
+
+- **Silent Hill 2** (the remake, in UEVR): the first real runs, with the pretend headset and then a real one. Two town
+  spots went from about 67 to an average of 72 frames a second after four changes; the processor turned out to be the
+  ceiling there.
+- **The Legend of Zelda: Breath of the Wild** ([BetterVR](https://github.com/Crementif/BotW-BetterVR), Cemu): the test
+  that started The Optimizer, done by hand the same day it was built, with the same method. The picture was measured at
+  several sizes on the pretend headset, and the advice was 1.5x instead of 2x: Tefa found it made a big difference in
+  the headset. There is no Breath of the Wild game pack yet, so the app cannot run that game on its own.
 
 ## How it is built
 
