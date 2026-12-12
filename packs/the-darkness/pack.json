@@ -25,12 +25,51 @@
   "rexgpu-xenos.dll"
  ],
  "to_play": [
-  {"do": "wait", "for": "title", "seconds": 60, "say": "the logos and films, then the title (THE DARKNESS, PRESS START) about 50-60 s after the start: wait 60 s in two waits of 30"},
-  {"do": "vr_press", "button": "menu", "seconds": 1.2, "hand": "right", "say": "START: the menu button held 1.2 s"},
-  {"do": "wait", "seconds": 5},
-  {"do": "vr_press", "button": "x", "seconds": 0.2, "hand": "left", "say": "the developer menu's doorway: the left hand's X opens the level this start was given. If a save notice is up instead (When this icon is displayed ...), A (right hand) is OK on it; then X again. At most 5 tries, 5 s apart; never A on the main menu itself (A there is CONTINUE)"},
-  {"do": "connector_call", "tool": "bridge_log", "args": {"n": 80}, "say": "the jump was taken when the log shows a '[DEVMENU] cheat' line"},
-  {"do": "wait", "for": "loaded", "seconds": 90, "say": "the level loads in 30-90 s: wait 15 s at a time; it is live when the bridge's log (bridge_log) shows '[VIEW] a perspective view built ... (widened)' after the jump"}
+  {
+   "do": "wait",
+   "for": "title",
+   "seconds": 56,
+   "say": "the logos and films, then the title (THE DARKNESS, PRESS START) about 50-60 s after the start: two waits (30 s, 26 s)"
+  },
+  {
+   "do": "vr_press",
+   "button": "menu",
+   "seconds": 1.2,
+   "hand": "right",
+   "say": "START: the menu button held 1.2 s"
+  },
+  {
+   "do": "wait",
+   "seconds": 4.5
+  },
+  {
+   "do": "vr_press",
+   "button": "x",
+   "seconds": 0.2,
+   "hand": "left",
+   "repeat": "up to 5 rounds of these three steps",
+   "say": "the developer menu's doorway: the left hand's X opens the level this start was given"
+  },
+  {
+   "do": "wait_log",
+   "text": "[DEVMENU] cheat",
+   "seconds": 2,
+   "say": "found: the jump was taken, go on to the loading step. Not found: the next step"
+  },
+  {
+   "do": "vr_press",
+   "button": "a",
+   "seconds": 0.2,
+   "hand": "right",
+   "say": "only when the jump was NOT found: A (OK on the save notice that comes before the main menu), wait 4.5 s, then the X step again. After 5 rounds with no jump: stop"
+  },
+  {
+   "do": "wait_log",
+   "text": "(widened)",
+   "seconds": 30,
+   "repeat": "up to 3 times (90 s)",
+   "say": "the level is live when the log says '[VIEW] a perspective view built ... (widened)' after the jump"
+  }
  ],
  "quit": {
   "bridge_cmd": "quit",
@@ -45,9 +84,22 @@
     "label": "Drawing size (sharpness)",
     "kind": "toml",
     "file": "{exe_dir}\\darknessrecomp.toml",
-    "keys": ["draw_resolution_scale_x", "draw_resolution_scale_y"],
-    "steps": ["1,1", "2,2", "2,3", "3,3"],
-    "map": {"1,1": "1 x 1 (1280 x 720, soft)", "2,2": "2 x 2", "2,3": "2 x 3 (2560 x 2160, today's)", "3,3": "3 x 3 (sharpest)"},
+    "keys": [
+     "draw_resolution_scale_x",
+     "draw_resolution_scale_y"
+    ],
+    "steps": [
+     "1,1",
+     "2,2",
+     "2,3",
+     "3,3"
+    ],
+    "map": {
+     "1,1": "1 x 1 (1280 x 720, soft)",
+     "2,2": "2 x 2",
+     "2,3": "2 x 3 (2560 x 2160, today's)",
+     "3,3": "3 x 3 (sharpest)"
+    },
     "default": 2,
     "floor": 0,
     "shows": 3,
@@ -65,11 +117,41 @@
    "DK_DEVMENU_MAIN_CMD": "setgamekey(\"DEFAULTSPAWNFLAGS\",\"{state}\"); cachecommand(\"cg_blackloading(); campaignmap('{name}')\"); cg_rootmenu(\"begin_loadtransform\")"
   },
   "levels": [
-   {"id": "NY1_Chinatown", "label": "Chinatown, the subway stairs (busy)", "fill": {"state": "ny1+layer1"}},
-   {"id": "NY1_Pier19", "label": "Pier 19, a street at night", "fill": {"state": "ny1+layer1"}},
-   {"id": "OW1_Cannon", "label": "The otherworld (Cannon)", "fill": {"state": "ny1+layer1"}},
-   {"id": "NY1_Cemetery", "label": "The cemetery yard", "fill": {"state": "ny1+layer1"}},
-   {"id": "NY3_Mansion", "label": "The mansion", "fill": {"state": "ny3+layer1"}}
+   {
+    "id": "NY1_Chinatown",
+    "label": "Chinatown, the subway stairs (busy)",
+    "fill": {
+     "state": "ny1+layer1"
+    }
+   },
+   {
+    "id": "NY1_Pier19",
+    "label": "Pier 19, a street at night",
+    "fill": {
+     "state": "ny1+layer1"
+    }
+   },
+   {
+    "id": "OW1_Cannon",
+    "label": "The otherworld (Cannon)",
+    "fill": {
+     "state": "ny1+layer1"
+    }
+   },
+   {
+    "id": "NY1_Cemetery",
+    "label": "The cemetery yard",
+    "fill": {
+     "state": "ny1+layer1"
+    }
+   },
+   {
+    "id": "NY3_Mansion",
+    "label": "The mansion",
+    "fill": {
+     "state": "ny3+layer1"
+    }
+   }
   ],
   "say": "levels by the developer menu's own jump line, with the story state each map has a load set for (the lowest). Never NY1_Orphanage, NY2_Turkish, NY2_Church: each asks for a texture file the game copy lacks and sits black"
  },
@@ -79,17 +161,31 @@
   "kind": "game_bridge",
   "mcp_name": "game-bridge",
   "mcp_command": "python",
-  "mcp_args": ["%USERPROFILE%\\github-backups\\mcp-game-bridge-cubed\\server\\bridge_mcp.py"],
+  "mcp_args": [
+   "%USERPROFILE%\\github-backups\\mcp-game-bridge-cubed\\server\\bridge_mcp.py"
+  ],
   "get": "TefMeister/mcp-game-bridge-cubed (private for now)",
   "say": "our MCP Game Bridge: the port opens its pipe by itself. The AI may only read the log, read values and check the game (the toolbox does every change).",
-  "allow_tools": ["bridge_log", "bridge_get", "bridge_info", "bridge_games", "bridge_connect"]
+  "allow_tools": [
+   "bridge_log",
+   "bridge_get",
+   "bridge_info",
+   "bridge_games",
+   "bridge_connect"
+  ]
  },
  "crash_signs": {
   "log": "{exe_dir}\\logs\\darknessrecomp_*.log",
-  "lines": ["Unhandled exception", "EXCEPTION_ACCESS_VIOLATION"],
+  "lines": [
+   "Unhandled exception",
+   "EXCEPTION_ACCESS_VIOLATION"
+  ],
   "reporter": ""
  },
- "picture": {"w": 1280, "h": 720},
+ "picture": {
+  "w": 1280,
+  "h": 720
+ },
  "settle": 5,
  "rules": [
   "The drawing method stays rtv (the same picture as rov, 37-68% faster, 2026-11-11)",
@@ -101,10 +197,11 @@
   "Music muted"
  ],
  "unchecked": [
-  "to_play: the waits and the doorway press come from dk_place.py (30 runs, b025-b029); not yet walked by The Optimizer",
   "crash_signs: the lines are guesses (no crash line of this port has been written down); a stop with no sign is retried, so a missed crash costs time, not the run",
   "quit: the Game Bridge's quit is new to The Optimizer; the window close is proven (dk_close.py, 2026-11-10)",
   "spots: the story states come from the load sets in b086's Content/Xdf (2026-12-12); NY3_Mansion is used daily, the other four were last loaded 2026-11-11 (b025)",
-  "picture: 1280 x 720 per eye is the simulator's own setting for this port, not a headset's"
- ]
+  "picture: 1280 x 720 per eye is the simulator's own setting for this port, not a headset's",
+  "to_play: the route of dk_place.py (30 runs, b025-b029), walked by The Optimizer once (2026-12-12: the presses reached the game, the jump was not seen: the save notice's A was missing); this route adds it"
+ ],
+ "log": "{exe_dir}\\logs\\darknessrecomp_*.log"
 }

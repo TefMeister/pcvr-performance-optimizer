@@ -482,6 +482,24 @@ def _since_launch(m):
         yield f.read()
 
 
+def log_has(pack, text):
+    """Has the game's log (pack "log", else the crash log) said this since the last launch? A game whose log floods
+    (The Darkness: ~1,200 lines a second) cannot be read through a connector's last-N-lines; this reads the files."""
+    path = C.expand(pack.get("log") or (pack.get("crash_signs") or {}).get("log") or "", {"exe": P.exe_path(pack) or ""})
+    try:
+        with open(os.path.join(C.game_dir(pack["name"]), "crashlog.json"), encoding="utf-8") as f:
+            m = json.load(f)
+    except (OSError, ValueError):
+        return False
+    m = dict(m)
+    if _is_pattern(path):
+        m = {"pattern": path, "since": m.get("since", 0)}
+    try:
+        return any(text in chunk for chunk in _since_launch(m))
+    except (OSError, KeyError):
+        return False
+
+
 def crash_seen(pack):
     """The first crash-sign line written since the last launch, or None."""
     signs = (pack.get("crash_signs") or {}).get("lines") or []

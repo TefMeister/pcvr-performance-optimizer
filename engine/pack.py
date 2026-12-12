@@ -27,6 +27,7 @@ pack.json fields (every one is checked by check(); "say" lines are plain words f
   godmode            null, or {"console": "<line>"}
   connector          {"name", "mcp_name", "mcp_command", "check_url", "get"}: the game's live connector
   crash_signs        {"log": <file>, "lines": [...]}: log lines that mean the known start crash
+  log                the game's own log (a file or a pattern; default: the crash log), read by wait_log
   picture            {"w": <px>, "h": <px>} per eye, for the pretend headset
   settle             seconds the frame time must stay steady after arriving (default 5)
 """

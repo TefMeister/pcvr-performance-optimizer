@@ -29,5 +29,6 @@
                 "check_url": "%OPTIMIZER_UEVR_BASE%/api/console/cvar?name=r.Pretend.Heavy", "get": "tests/packs/pretend"},
   "crash_signs": {"log": "%OPTIMIZER_PRETEND_HOME%\\log.txt", "lines": ["PRETEND CRASH"]},
   "picture": {"w": 1000, "h": 1000},
-  "settle": 0
+  "settle": 0,
+  "rules": ["Pretend shadows never below 0", "No screen effects in VR"]
 }

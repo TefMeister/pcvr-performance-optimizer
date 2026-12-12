@@ -412,6 +412,23 @@ class Box:
             raise Refused("the press did not go through VR Bench: " + said)
         return {"say": f"pressed {button} ({hand} hand, {s:g} s)"}
 
+    def wait_log(self, text, seconds=5):
+        """Wait (at most 30 s) until the game's own log says `text` since this launch: a to_play step's check."""
+        if not text or len(text) < 4:
+            raise Refused("say the log words to wait for (4 characters or more)")
+        try:
+            s = max(0.5, min(float(seconds), WAIT_MAX_S))
+        except (TypeError, ValueError):
+            raise Refused("seconds must be a number")
+        t0 = time.time()
+        while True:
+            if G.log_has(self.pack, text):
+                return {"found": True, "say": f"the log says '{text}' (after {time.time() - t0:.0f} s)"}
+            if time.time() - t0 >= s:
+                return {"found": False, "say": f"not in the log yet after {s:g} s: '{text}'",
+                        "running": self._running()}
+            time.sleep(0.5)
+
     def wait(self, seconds=5):
         """A plain pause while the game loads: the AI has no clock of its own (added 2026-11-21, the first SH2 run:
         the pack's to_play waits up to two minutes, which without this meant calling the connector over and over)."""
@@ -479,6 +496,10 @@ TOOLS = {
                  {"type": "object", "properties": {"button": {"type": "string"}, "seconds": {"type": "number"},
                                                    "hand": {"type": "string", "enum": ["right", "left"]}},
                   "required": ["button"]}),
+    "wait_log": ("Wait (at most 30 s) until the game's own log has said these words since this launch; found true or "
+                 "false. For to_play steps that say wait_log (a log too busy to read through the connector).",
+                 {"type": "object", "properties": {"text": {"type": "string"}, "seconds": {"type": "number"}},
+                  "required": ["text"]}),
     "progress": ("Tell the window what you are doing, in a few plain words.",
                  {"type": "object", "properties": {"doing": {"type": "string"}}}),
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.11 (being built), 2026-12-12: each game's rules in the window (the feature round, part 8: OPT-010)
+
+- The picked game's rules (its floors: "DLSS never below Balanced", "view distance never lowered", "no screen effects
+  in VR") are shown on a line of their own under the pickers, all of them in its tip; the result lists them too, as
+  kept. The Silent Hill 2 pack got its rules written in.
+- From the second The Darkness tour: the game's log floods (about 1,200 lines a second), so the AI could not see the
+  level jump through the connector's last lines. New toolbox tool `wait_log` reads the game's own log files since the
+  launch; The Darkness pack's route now goes X, look for the jump, else A (the save notice), as the project's own
+  level-jump tool does. The start fix of 0.1.10 was seen working (the game started; the Game Bridge's quit closed it).
+
 ## 0.1.10 (being built), 2026-12-12: every tour shelved for Gold Digger (the feature round, part 7: OPT-009)
 
 - Every tour, finished or stopped, leaves a **tour card** (`<The Optimizer's folder>\<game>\tours\<when>`): the whole

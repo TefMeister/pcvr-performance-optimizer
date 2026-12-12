@@ -189,6 +189,14 @@ def toolbox_reach():
     check(G.crash_seen(pk) is None, "crash log pattern: an earlier run's crash line is not this run's")
     open(os.path.join(logs, "new.log"), "w").write("... CRASH ...\n")
     check(G.crash_seen(pk) == "CRASH", "crash log pattern: this run's new log file is read")
+    # wait_log: the game's own (flooding) log, read from its files since the launch
+    p2, _ = write_pack("log-t", {"log": os.path.join(logs, "*.log")})
+    lb = tools.Box("log-t")
+    G._mark_log_start(dict(lb.pack, crash_signs={"log": os.path.join(logs, "*.log")}))
+    os.utime(os.path.join(logs, "new.log"), (old, old))
+    check(lb.wait_log("[DEVMENU] cheat", 0.5)["found"] is False, "wait_log: words not said since the launch are not found")
+    open(os.path.join(logs, "run2.log"), "w").write("... [DEVMENU] cheat: campaignmap ...\n")
+    check(lb.wait_log("[DEVMENU] cheat", 2)["found"] is True, "wait_log: found in this run's log file")
 
 
 def mo2():

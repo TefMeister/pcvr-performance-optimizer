@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.10";
+    public const string Version = "0.1.11";
     public static string TestDir;
 
     [STAThread]
@@ -41,7 +41,10 @@ class OptimizerUi : Form {
                           Text2 = Color.FromArgb(150, 160, 190), Accent = Color.FromArgb(56, 196, 232);
     static readonly string[] Active = { "starting", "visiting", "cost", "tuning", "final", "applying" };
 
-    readonly SkinLabel title = new SkinLabel(), where = new SkinLabel(), last = new SkinLabel(), status = new SkinLabel();
+    readonly SkinLabel title = new SkinLabel(), where = new SkinLabel(), last = new SkinLabel(), status = new SkinLabel(),
+                       rules = new SkinLabel();
+    readonly ToolTip tip = new ToolTip();
+    readonly List<string> ruleLines = new List<string>();
     readonly ComboBox games = new ComboBox(), agents = new ComboBox(), target = new ComboBox();
     // 0.1.5 (Tefa 2026-12-12: "there has to be option for the refresh rate up to 144"): the headset's refresh rate the
     // tour holds. The same list as the Python side's TARGETS_HZ (engine/settings.py); the runner refuses any other.
@@ -59,7 +62,7 @@ class OptimizerUi : Form {
         Text = "The Optimizer " + Program.Version;
         BackColor = Back; ForeColor = Text1;
         Font = new Font("Segoe UI", 10f);
-        ClientSize = new Size(1120, 420);
+        ClientSize = new Size(1120, 446);
         MinimumSize = new Size(900, 360);
         string ico = FirstFile(Path.Combine(Py.Root, "optimizer.ico"), Path.Combine(Py.Root, "app", "optimizer.ico"));
         if (ico != null) { Icon = new Icon(ico); Backdrop.Init(this, ico, Back); }
@@ -95,16 +98,20 @@ class OptimizerUi : Form {
         Button(learn, "Learn", 912, Color.FromArgb(70, 60, 120)); learn.Top = 96;
 
         where.Font = new Font("Segoe UI Semibold", 12.5f); where.ForeColor = Accent; where.AutoSize = true;
-        where.Location = new Point(20, 136);
-        last.ForeColor = Text2; last.AutoSize = true; last.Location = new Point(20, 166);
+        // 0.1.11 (OPT-010): the picked game's rules, the floors the tour never goes under, on one line (all of them in
+        // the tip); wide rather than tall.
+        rules.ForeColor = Color.FromArgb(214, 190, 120); rules.AutoSize = false; rules.Bounds = new Rectangle(20, 134, 1080, 22);
+        rules.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+        where.Location = new Point(20, 162);
+        last.ForeColor = Text2; last.AutoSize = true; last.Location = new Point(20, 192);
         result.Multiline = true; result.ReadOnly = true; result.ScrollBars = ScrollBars.Vertical;
         result.BackColor = Color.FromArgb(20, 22, 30); result.ForeColor = Text1; result.BorderStyle = BorderStyle.FixedSingle;
         result.Font = new Font("Consolas", 9.5f);
-        result.Bounds = new Rectangle(20, 196, 1080, 186);
+        result.Bounds = new Rectangle(20, 222, 1080, 186);
         result.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top | AnchorStyles.Bottom;
-        status.ForeColor = Text2; status.AutoSize = true; status.Location = new Point(20, 390);
+        status.ForeColor = Text2; status.AutoSize = true; status.Location = new Point(20, 416);
         status.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
-        Controls.AddRange(new Control[] { title, games, agents, target, learnName, learn, start, stop, undo, headset, where, last, result, status });
+        Controls.AddRange(new Control[] { title, games, agents, target, learnName, learn, start, stop, undo, headset, rules, where, last, result, status });
 
         start.Click += (s, e) => StartRun();
         stop.Click += (s, e) => Background("stopping (the game closes by its own quit, the saves go back) ...", "--stop");
@@ -152,7 +159,7 @@ class OptimizerUi : Form {
     void LoadGames() {
         int code;
         string text = Py.Run("-m engine.cli packs --json", out code, 60000);
-        names.Clear(); games.Items.Clear();
+        names.Clear(); games.Items.Clear(); ruleLines.Clear();
         var rows = Json.Arr(code == 0 ? Json.Parse(text.Trim()) : null);
         if (rows == null) { SetStatus("the game list could not be read: " + text.Trim()); RefreshNow(); return; }
         var notHere = new List<string>();   // 0.1.3: packs whose game is not on this PC, named in the status line
@@ -162,6 +169,10 @@ class OptimizerUi : Form {
             if (o != null && !Json.Bool(o["installed"])) { string l = Json.Str(o["label"]); int cut = l.IndexOf(" ("); notHere.Add(cut > 0 ? l.Substring(0, cut) : l); }
             if (o == null || !Json.Bool(o["installed"])) continue;
             names.Add(Json.Str(o["name"]));
+            var rl = Json.Arr(Get(o, "rules"));
+            var parts = new List<string>();
+            if (rl != null) foreach (var x in rl) parts.Add(Json.Str(x));
+            ruleLines.Add(string.Join("  ·  ", parts.ToArray()));
             double guesses = Json.Num(Get(o, "unchecked"), 0);
             string tag = Json.Bool(Get(o, "draft")) ? "  (draft: " + guesses + " lines to check)"
                        : Json.Bool(o["complete"]) ? "" : "  (its pack is incomplete)";
@@ -198,8 +209,16 @@ class OptimizerUi : Form {
         } catch (Exception) { return -1; }
     }
 
+    void ShowRules() {
+        int i = games.SelectedIndex;
+        string r = i >= 0 && i < ruleLines.Count ? ruleLines[i] : "";
+        string shown = r.Length == 0 ? "" : "Rules for this game (the tour never goes past them): " + r;
+        if (rules.Text != shown) { rules.Text = shown; tip.SetToolTip(rules, shown.Replace("  ·  ", "\n")); }
+    }
+
     void RefreshNow() {
         string game = Game();
+        ShowRules();
         var p = game == null ? null : ReadProgress(game);
         int pid = game == null ? -1 : AgentPid(game);
         bool agentAlive = pid > 0 && Py.Alive(pid);
@@ -329,6 +348,7 @@ class OptimizerUi : Form {
         sb.Append("],\"selected\":").Append(Json.Write(Game() ?? ""));
         sb.Append(",\"start_enabled\":").Append(start.Enabled ? "true" : "false");
         sb.Append(",\"stop_enabled\":").Append(stop.Enabled ? "true" : "false");
+        sb.Append(",\"rules\":").Append(Json.Write(rules.Text));
         sb.Append(",\"targets\":[");
         for (int i = 0; i < Targets.Length; i++) sb.Append(i > 0 ? "," : "").Append(Targets[i]);
         sb.Append("],\"target\":").Append(TargetHz());

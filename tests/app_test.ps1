@@ -60,6 +60,7 @@ Check ($s.selected -eq "pretend" -and $s.stop_enabled -and -not $s.start_enabled
 Check ($s.progress -match "save slot 1" -and $s.progress -match "2 of 3") "reopen_finds_running_run: it shows where the run is"
 Check (($s.targets -join ",") -eq "72,80,90,100,120,144") "the Target picker offers 72, 80, 90, 100, 120 and 144 (OPT-002)"
 Check ($s.progress -match "holding 90 a second") "a run going says the target it holds (OPT-002)"
+Check ($s.rules -match "Pretend shadows never below 0" -and $s.rules -match "No screen effects") "the picked game's rules are shown (OPT-010)"
 
 # Stop, pressed by a posted message (BM_CLICK), never the real mouse
 [Post]::PostMessage([IntPtr][long]$s.stop_hwnd, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null

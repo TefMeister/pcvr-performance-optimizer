@@ -102,6 +102,10 @@ def result(game):
         mark = "  (the tuning spot)" if sid == tour.get("tuning_spot") else ""
         lines.append(f"  {n}. {T.spot_words(tour, sid)}{mark}")
     lines.append("")
+    if tour.get("rules"):
+        lines.append("This game's rules (kept: the tour never goes past them):")
+        lines += [f"  - {r}" for r in tour["rules"]]
+        lines.append("")
     lines.append("The settings (start -> now), and what each costs in looks:")
     for k in tour["knobs"]:
         i, s = tour["levels"].get(k["id"]), tour["start"].get(k["id"])

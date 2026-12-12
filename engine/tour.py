@@ -80,7 +80,7 @@ def begin(game, pack, build=None, headset=False, exe=None, target=None):
             "target": C.target_hz(target) if target is not None else float(pack.get("target", C.DEFAULT_TARGET_FPS)),
             "target_picked": target is not None, "settle": pack.get("settle", 5),
             "godmode": pack.get("godmode"), "has_connector": bool(pack.get("connector")),
-            "lanes_prefix": pack.get("lanes_prefix"), "engine": pack.get("engine"),
+            "lanes_prefix": pack.get("lanes_prefix"), "engine": pack.get("engine"), "rules": pack.get("rules") or [],
             "knobs": knobs, "levels": levels, "start": dict(levels), "ceilings": {}, "live_read": False,
             "phase": "visiting", "round": 0, "lap_done": [], "at": None, "step": "reach", "spots": {},
             "tuning_spot": None, "processor": [], "tune_verdict": None, "pending": None, "revert": None,
