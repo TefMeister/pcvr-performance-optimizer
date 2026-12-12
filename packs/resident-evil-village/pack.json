@@ -32,10 +32,18 @@
  ],
  "to_play": [
   {
+   "do": "wait_log",
+   "text": "textures have been setup",
+   "seconds": 150,
+   "say": "REFramework has set up (its log says 'textures have been setup'); the title is up about 30 s later"
+  },
+  {
    "do": "wait",
-   "for": "title",
-   "seconds": 90,
-   "say": "REFramework sets up, then the title: wait 30 s at a time; the title is up about 30 s after REFramework's 'textures have been setup' (reframework_get_game_info answers once the game is up)"
+   "seconds": 28
+  },
+  {
+   "do": "snapshot",
+   "label": "title"
   },
   {
    "do": "vr_press",
@@ -47,6 +55,10 @@
   {
    "do": "wait",
    "seconds": 5
+  },
+  {
+   "do": "snapshot",
+   "label": "main menu"
   },
   {
    "do": "vr_press",
@@ -82,6 +94,10 @@
    "seconds": 2
   },
   {
+   "do": "snapshot",
+   "label": "load list, the named save picked"
+  },
+  {
    "do": "vr_press",
    "button": "a",
    "seconds": 0.2,
@@ -101,7 +117,6 @@
   },
   {
    "do": "wait",
-   "for": "loaded",
    "seconds": 40
   },
   {
@@ -119,7 +134,8 @@
    "do": "connector_call",
    "tool": "reframework_get_player",
    "args": {},
-   "say": "in play when the player answers with a position"
+   "optional": true,
+   "say": "(AI runs) in play when the player answers with a position; a standalone run goes on"
   }
  ],
  "quit": {
@@ -202,10 +218,11 @@
   "The music stays muted (Tefa's rule for every game)"
  ],
  "unchecked": [
-  "to_play: the presses come from the project's robot_boot_slot.sh (2026-12-05 to 12-11, puppet.py's taps); not yet walked through PCVR Performance Optimizer's vr_press",
   "named saves: the library starts empty; keep at least one save under a name before a tour (no save of Tefa's is used unnamed)",
   "crash_signs: '[critical]' is a guess at REFramework's crash line",
   "the save swap writes in Steam's cloud-synced save folder: the saves put back get the time of now so Steam keeps them; not yet seen through a Steam start",
-  "picture: 2112 x 2304 per eye is Virtual Desktop's recommended size on this PC (2026-12-11), not measured for this game"
- ]
+  "picture: 2112 x 2304 per eye is Virtual Desktop's recommended size on this PC (2026-12-11), not measured for this game",
+  "to_play: the presses and waits are the project's robot_boot_slot.sh (2026-12-05 to 12-11), not yet walked by this app"
+ ],
+ "log": "{exe_dir}\\re2_framework_log.txt"
 }

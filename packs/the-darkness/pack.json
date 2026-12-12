@@ -27,9 +27,12 @@
  "to_play": [
   {
    "do": "wait",
-   "for": "title",
    "seconds": 56,
-   "say": "the logos and films, then the title (THE DARKNESS, PRESS START) about 50-60 s after the start: two waits (30 s, 26 s)"
+   "say": "the logos and films, then the title (THE DARKNESS, PRESS START) about 50-60 s after the start"
+  },
+  {
+   "do": "snapshot",
+   "label": "title"
   },
   {
    "do": "vr_press",
@@ -43,32 +46,50 @@
    "seconds": 4.5
   },
   {
-   "do": "vr_press",
-   "button": "x",
-   "seconds": 0.2,
-   "hand": "left",
-   "repeat": "up to 5 rounds of these three steps",
-   "say": "the developer menu's doorway: the left hand's X opens the level this start was given"
+   "do": "loop",
+   "max": 5,
+   "until_log": "[DEVMENU] cheat",
+   "say": "the developer menu's doorway: X (left hand) opens the level this start was given; on the save notice before the main menu it does nothing and A is OK there. Never A once the jump was taken",
+   "steps": [
+    {
+     "do": "vr_press",
+     "button": "x",
+     "seconds": 0.2,
+     "hand": "left"
+    },
+    {
+     "do": "wait_log",
+     "text": "[DEVMENU] cheat",
+     "seconds": 2
+    },
+    {
+     "do": "vr_press",
+     "button": "a",
+     "seconds": 0.2,
+     "hand": "right"
+    },
+    {
+     "do": "wait",
+     "seconds": 4.5
+    }
+   ]
   },
   {
-   "do": "wait_log",
-   "text": "[DEVMENU] cheat",
-   "seconds": 2,
-   "say": "found: the jump was taken, go on to the loading step. Not found: the next step"
+   "do": "loop",
+   "max": 3,
+   "until_log": "(widened)",
+   "say": "the level is live when the log says '[VIEW] a perspective view built ... (widened)' after the jump (30-90 s)",
+   "steps": [
+    {
+     "do": "wait_log",
+     "text": "(widened)",
+     "seconds": 30
+    }
+   ]
   },
   {
-   "do": "vr_press",
-   "button": "a",
-   "seconds": 0.2,
-   "hand": "right",
-   "say": "only when the jump was NOT found: A (OK on the save notice that comes before the main menu), wait 4.5 s, then the X step again. After 5 rounds with no jump: stop"
-  },
-  {
-   "do": "wait_log",
-   "text": "(widened)",
-   "seconds": 30,
-   "repeat": "up to 3 times (90 s)",
-   "say": "the level is live when the log says '[VIEW] a perspective view built ... (widened)' after the jump"
+   "do": "snapshot",
+   "label": "the level, live"
   }
  ],
  "quit": {

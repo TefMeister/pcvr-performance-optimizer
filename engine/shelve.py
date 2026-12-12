@@ -77,6 +77,12 @@ def card(game, tour):
         f.write("\t".join(COST_HEAD) + "\n")
         for r in cost_rows(tour):
             f.write("\t".join(str(x) for x in r) + "\n")
+    snaps = os.path.join(C.game_dir(game), "snapshots", tour.get("stamp") or "tour")
+    if os.path.isdir(snaps):                     # OPT-050: the key points' pictures go with the card
+        dst = os.path.join(d, "snapshots")
+        os.makedirs(dst, exist_ok=True)
+        for n in os.listdir(snaps):
+            shutil.copy2(os.path.join(snaps, n), os.path.join(dst, n))
     mk = os.path.join(C.meter_dir(), f"{tour.get('stamp')}_{tour.get('exe_stem')}.frametime-spots.tsv")
     if os.path.isfile(mk):
         shutil.copy2(mk, os.path.join(d, "markers.tsv"))

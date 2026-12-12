@@ -264,16 +264,34 @@ class Box:
             return {"say": f"sent '{reach['value']}': when it has loaded, spot_arrived"}
         raise Refused(f"a '{reach['kind']}' spot cannot be reached by PCVR Performance Optimizer yet")
 
+    def _snap(self, label):
+        """A snapshot at a key point (OPT-050); never stops the tour when the pretend headset gives no picture."""
+        if os.environ.get("OPTIMIZER_NO_SNAPSHOT") or (self.game == "pretend" and not os.environ.get("OPTIMIZER_SNAPSHOT_PRETEND")):
+            return ""                           # the tests' pretend game has no pretend headset to take a picture of
+        from engine import snapshot as SN
+        tour = self._tour() or {}
+        try:
+            path, said = SN.take(self.game, tour.get("stamp"), label, headset=bool(tour.get("headset")))
+        except (OSError, ValueError) as e:
+            path, said = None, f"no snapshot ({e})"
+        G.log(self.game, said)
+        return said
+
+    def snapshot(self, label="key point"):
+        """A picture of the pretend headset now, kept with the tour (to_play steps "do": "snapshot")."""
+        return {"say": self._snap(str(label)[:60])}
+
     def spot_arrived(self, label=None):
         T.arrived(self.game, label)
         tour = T.load(self.game)
+        snap = self._snap("in play at " + ((SP.get(self.game, tour["at"]) or {}).get("label") or tour["at"] or "spot"))
         sent = []
         for k in tour["knobs"]:                        # live-only values are lost at every start: send them again
             i = tour["levels"].get(k["id"])
             if i is not None and K.live_ok(k) and k.get("keep") is None:
                 ok, _ = K.push_live(k, k["steps"][i], self.exe)
                 sent.append(f"{k['label']} {k['steps'][i]}" + ("" if ok else " (not sent)"))
-        return {"say": "arrived" + (f"; sent again: {', '.join(sent)}" if sent else "")}
+        return {"say": "arrived" + (f"; sent again: {', '.join(sent)}" if sent else "") + (f"; {snap}" if snap else "")}
 
     def settle_wait(self):
         tour = T.load(self.game)
@@ -304,6 +322,8 @@ class Box:
         tour = T.load(self.game)
         if not self._running():
             raise Refused("the game is not running: report_crash if it crashed, else launch_game")
+        lv = ",".join(f"{k['id']}={k['steps'][tour['levels'][k['id']]]}" for k in tour["knobs"] if k["id"] in tour["levels"])
+        self._snap(f"measuring {tour['at']} {lv}")
         T.marker(self.game, "look_start")
         holder = {}
 
@@ -519,6 +539,9 @@ TOOLS = {
                  {"type": "object", "properties": {"button": {"type": "string"}, "seconds": {"type": "number"},
                                                    "hand": {"type": "string", "enum": ["right", "left"]}},
                   "required": ["button"]}),
+    "snapshot": ("Keep a picture of the pretend headset now with the tour (a to_play step that says snapshot); the "
+                 "toolbox also takes one by itself in play at each spot and before each measure.",
+                 {"type": "object", "properties": {"label": {"type": "string"}}}),
     "wait_log": ("Wait (at most 30 s) until the game's own log has said these words since this launch; found true or "
                  "false. For to_play steps that say wait_log (a log too busy to read through the connector).",
                  {"type": "object", "properties": {"text": {"type": "string"}, "seconds": {"type": "number"}},
