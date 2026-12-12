@@ -14,6 +14,10 @@
   starts is not known yet.
 - `install.ps1` builds first when the source is newer than the last build, and stops before copying anything while
   The Optimizer's window is open (it never closes it: a run may be going).
+- The window says 0.1.2 (it still said 0.1.0); its test reads the number from the app instead of a fixed one.
+- `tools/make_zip.ps1` makes the release zip: it drops Python's cache files (they hold the full path of the PC that
+  made them) and refuses to zip if a home-folder path or login is left. The 0.1.0 zip had such cache files; it was
+  swapped for a clean copy on 2026-12-12.
 
 ## 0.1.1 (being built), 2026-11-21: fixes from the first look inside Silent Hill 2
 

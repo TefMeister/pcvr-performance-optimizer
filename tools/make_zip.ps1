@@ -1,0 +1,26 @@
+# make_zip.ps1 -- makes the release zip from dist\ (run build.bat first).
+# Drops Python's cache folders (running the tests from dist\ leaves them, and they hold the full path of the PC they
+# were made on), then refuses to zip if any file still holds a home-folder path or a login.
+#   powershell -ExecutionPolicy Bypass -File tools\make_zip.ps1 <version> [<out folder>]
+param([Parameter(Mandatory = $true)][string]$Version, [string]$OutDir)
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$dist = Join-Path $root "dist"
+if (-not (Test-Path $dist)) { Write-Output "no dist folder: run build.bat first"; exit 1 }
+if (-not $OutDir) { $OutDir = Split-Path -Parent $root }
+
+Get-ChildItem $dist -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force -Confirm:$false
+Get-ChildItem $dist -Recurse -File -Include *.pyc | Remove-Item -Force -Confirm:$false
+
+$patterns = @('[A-Za-z]:[\\/]+Users[\\/]+', '/home/', [regex]::Escape($env:USERNAME))
+$hits = Get-ChildItem $dist -Recurse -File | Select-String -Pattern $patterns
+if ($hits) {
+    Write-Output "REFUSED: these files hold a home-folder path or the login:"
+    $hits | ForEach-Object { "  " + $_.Path.Substring($dist.Length + 1) + ":" + $_.LineNumber }
+    exit 1
+}
+
+$zip = Join-Path $OutDir "TheOptimizer-$Version.zip"
+if (Test-Path $zip) { Remove-Item $zip -Confirm:$false }
+Compress-Archive -Path (Join-Path $dist "*") -DestinationPath $zip
+Write-Output "ZIP OK: $zip ($((Get-Item $zip).Length) bytes, $((Get-ChildItem $dist -Recurse -File).Count) files)"

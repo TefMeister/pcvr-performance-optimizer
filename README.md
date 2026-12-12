@@ -1,7 +1,8 @@
 # The Optimizer
 
-> 🔧 **0.1.0, being built.** Nothing here has been run in a real game yet. Every version stays 0.x until it has
-> been. Every file it changes is backed up first, and **Undo** puts them back.
+> 🔧 **0.1.2, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
+> headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
+> **Undo** puts them back.
 
 The Optimizer: an app that finds the best-looking settings a PC VR game can hold at 72 frames a second. You pick the
 game; an AI agent launches it, visits its heaviest spots, measures and tunes, then leaves the best settings in place.
