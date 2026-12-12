@@ -182,7 +182,7 @@ pack: `len(SP.active)` and knobs with `restart`), e.g. "about 3 game starts for 
 - [ ] **Step 2:** It fails.
 - [ ] **Step 3:** Implement; write the docs.
 - [ ] **Step 4:** Every Python test, `app_test.ps1` and `downloads_test.ps1` pass.
-- [ ] **Step 5:** Commit; release 0.1.21 with both downloads (the session's release helper); board row OPT-060
+- [ ] **Step 5:** Commit; release 0.1.21 with both downloads (the session's release helper); board row OPT-070
   "guided mode" with the release.
 
 ### Task 6: Real runs (Done means)

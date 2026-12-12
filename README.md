@@ -81,11 +81,12 @@ When the list is empty, the line at the bottom of the window names the packs who
 ## Get it
 
 **Two downloads, pick one:**
-- **AI-assisted** (`PCVRPerformanceOptimizer-AI-assisted-<version>.zip`): an AI agent (Claude Code) tours the game and
-  can handle surprises, learn a new game's pack, and run games whose way in needs it. It can also run with no AI.
-- **Standalone** (`PCVRPerformanceOptimizer-Standalone-<version>.zip`): no AI at all. It runs the games whose pack is
-  fully scripted (Resident Evil Village and The Darkness so far) by fixed rules, and stops safely at anything
-  unexpected. Nothing to sign in to, no tokens spent.
+- **AI-assisted** (`PCVRPerformanceOptimizer-AI-assisted-<version>.zip`): an AI agent (Claude Code) drives the game and
+  tours it while you walk away, handles surprises, and can learn a new game's pack. It can also run with no AI.
+- **Standalone** (`PCVRPerformanceOptimizer-Standalone-<version>.zip`): no AI at all. **You stay at the controls**: the
+  window stays on top and walks you through every step (start the game and go to the place, then DONE; close the game,
+  then CLOSED), while it measures and changes the settings. Every game with a pack. Nothing to sign in to, no tokens
+  spent. [README-standalone.md](README-standalone.md) shows how a run goes.
 
 Download the zip from [Releases](https://github.com/TefMeister/pcvr-performance-optimizer/releases), unzip it, right-click
 `install.ps1` and choose **Run with PowerShell** (the window waits for Enter at the end, so you can read what it did). It checks Python, copies the app to your programs folder, fetches the
@@ -112,6 +113,12 @@ this repository (the source; the files below are not in the download zip):
    the game by its own quit and puts your saves back.
 
 Tick **I'll wear the headset (the whole run)** to run with the real headset instead of the pretend one.
+
+**No AI (you at the controls):** pick it in the AI list (the Standalone download has only this). The window stays on
+top and tells you each step in one line with one button: start the game and go to the place, **DONE** (counted once
+the game draws to the headset); stand still while it measures; close the game, **CLOSED** (counted once it has gone).
+It never starts, closes or drives the game itself and never touches a save. **Stop** leaves your game running; with
+the game closed, **Undo** puts every file back.
 
 **Share... (optional):** after a tour, it shows you the whole report (your login, home folder, PC name and e-mail
 addresses are taken out) and opens it as a ready-filled GitHub issue: you send it yourself. It helps tune the packs.

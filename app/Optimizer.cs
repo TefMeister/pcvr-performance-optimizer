@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.20";
+    public const string Version = "0.1.21";
     public static string TestDir;
 
     [STAThread]
@@ -65,6 +65,14 @@ class OptimizerUi : Form {
     readonly SkinButton start = new SkinButton(), stop = new SkinButton(), undo = new SkinButton(), learn = new SkinButton(),
                         share = new SkinButton();
     readonly TextBox learnName = new TextBox();
+    // 0.1.21 (OPT-070, Tefa 2026-12-12: "only user at the controls ... optimizer must stay on top all the time, user then
+    // follows instructions ... press button "DONE" ... press "CLOSED" and so on"): the guided run's step buttons; their
+    // words come from the step (guide.json); a press is written to guide-answer.json for the runner to check.
+    readonly SkinButton guide1 = new SkinButton(), guide2 = new SkinButton();
+    string guideId = null;
+    readonly List<string> guideButtons = new List<string>();
+    const string NoAiChoice = "No AI (you at the controls)", RunChoice = "You at the controls (no AI)";
+    static readonly Font WhereFont = new Font("Segoe UI Semibold", 12.5f), GuideFont = new Font("Segoe UI Semibold", 16f);
     readonly SkinCheckBox headset = new SkinCheckBox();
     readonly TextBox result = new TextBox();
     readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
@@ -92,8 +100,8 @@ class OptimizerUi : Form {
         agents.DropDownStyle = ComboBoxStyle.DropDownList; agents.Bounds = new Rectangle(444, 62, 250, 28);
         // 0.1.18 (OPT-050, Tefa: "there must be an option to download both AI assisted and standalone versions of the
         // app"): "No AI" runs runner\standalone.py; the standalone download (a standalone.txt beside the app) has only it.
-        if (Standalone) { agents.Items.Add("No AI (standalone)"); agents.Visible = false; }     // F-398: a fixed line instead
-        else agents.Items.AddRange(new object[] { "Claude Code", "No AI (standalone)", "other MCP agents (untested)" });
+        if (Standalone) { agents.Items.Add(NoAiChoice); agents.Visible = false; }     // F-398: a fixed line instead
+        else agents.Items.AddRange(new object[] { "Claude Code", NoAiChoice, "other MCP agents (untested)" });
         agents.SelectedIndex = 0;
         foreach (var c in new[] { games, agents }) { c.BackColor = Color.FromArgb(24, 26, 34); c.ForeColor = Text1; c.FlatStyle = FlatStyle.Flat; }
 
@@ -151,9 +159,19 @@ class OptimizerUi : Form {
         agents.SelectedIndexChanged += (s, e) => RefreshNow();
         if (Standalone) {
             learn.Visible = false; learnName.Visible = false;
-            Place(new SkinLabel { Text = "Runs with no AI (the Standalone version)", ForeColor = Text2, AutoSize = true }, 444, 66);
+            Place(new SkinLabel { Text = RunChoice, ForeColor = Text2, AutoSize = true }, 444, 66);
         }
         share.Click += (s, e) => ShareTour();
+        foreach (var g in new[] { guide1, guide2 }) {
+            g.FlatStyle = FlatStyle.Flat; g.ForeColor = Color.White; g.Visible = false; g.Font = new Font("Segoe UI Semibold", 11f);
+            g.FlatAppearance.BorderColor = Color.FromArgb(78, 84, 106);
+            g.Anchor = AnchorStyles.Right | AnchorStyles.Top;
+            var me = g;
+            g.Click += (s, e) => GuidePress(me.Text);
+        }
+        guide1.Bounds = new Rectangle(770, 196, 150, 36); guide1.BackColor = Color.FromArgb(40, 120, 90); guide1.Tag = guide1.BackColor;
+        guide2.Bounds = new Rectangle(930, 196, 170, 36); guide2.BackColor = Color.FromArgb(70, 74, 96); guide2.Tag = guide2.BackColor;
+        Controls.Add(guide1); Controls.Add(guide2);
         tip.SetToolTip(share, "Help improve PCVR Performance Optimizer: send this tour's result to the developer (you see it all first)");
         games.SelectedIndexChanged += (s, e) => { ShowLastTarget(); RefreshNow(); };
         timer.Interval = 1000;
@@ -300,6 +318,67 @@ class OptimizerUi : Form {
         if (rules.Text != shown) { rules.Text = shown; tip.SetToolTip(rules, shown.Replace("  ·  ", "\n")); }
     }
 
+    // ---- guided mode (OPT-070) ---------------------------------------------------------------------------------------
+    static Dictionary<string, object> ReadGuide(string game) {
+        try { return Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(Program.BaseDir(), game, "guide.json")))); }
+        catch (Exception) { return null; }
+    }
+
+    void GuidePress(string button) {
+        string game = Game();
+        if (game == null || guideId == null) return;
+        string path = Path.Combine(Program.BaseDir(), game, "guide-answer.json"), tmp = path + ".tmp";
+        try {
+            File.WriteAllText(tmp, "{\"id\":" + Json.Write(guideId) + ",\"button\":" + Json.Write(button) + "}");
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(tmp, path);
+            SetStatus("pressed " + button + ": checking ...");
+        } catch (IOException) { }
+    }
+
+    // the step line wraps in the space left of the buttons (two lines at most), its why line under it, the result box
+    // below both; back to the normal one-line layout when no step shows
+    void GuideLayout(bool guided) {
+        int bottom = result.Bottom;
+        if (guided) {
+            where.AutoSize = false;
+            where.Bounds = new Rectangle(20, rules.Bottom + 4, guide1.Left - 32, 62);
+            last.Location = new Point(20, where.Bottom + 2);
+            result.Top = where.Bottom + 28;
+        } else {
+            where.AutoSize = true;
+            where.Location = new Point(20, 192);
+            last.Location = new Point(20, 222);
+            result.Top = 252;
+        }
+        result.Height = Math.Max(60, bottom - result.Top);
+    }
+
+    // a guided step showing: its line big, its why under it, its buttons; the window on top (TopMost only: it never
+    // takes the game's keyboard). Returns true when a step is shown.
+    bool ShowGuide(string game, bool agentAlive) {
+        var g = game != null && agentAlive ? ReadGuide(game) : null;
+        guideButtons.Clear();
+        if (g == null) {
+            guideId = null;
+            guide1.Visible = guide2.Visible = false;
+            if (where.Font != WhereFont) { where.Font = WhereFont; GuideLayout(false); }
+            if (TopMost) TopMost = false;
+            return false;
+        }
+        guideId = Json.Str(Get(g, "id"));
+        foreach (var b in Json.Arr(Get(g, "buttons")) ?? new List<object>()) guideButtons.Add(Json.Str(b));
+        if (where.Font != GuideFont) { where.Font = GuideFont; GuideLayout(true); }
+        string line = Json.Str(Get(g, "line")), why = Json.Str(Get(g, "why"));
+        if (where.Text != line) where.Text = line;
+        if (last.Text != why) last.Text = why;
+        guide1.Visible = guideButtons.Count > 0; guide2.Visible = guideButtons.Count > 1;
+        if (guideButtons.Count > 0 && guide1.Text != guideButtons[0]) guide1.Text = guideButtons[0];
+        if (guideButtons.Count > 1 && guide2.Text != guideButtons[1]) guide2.Text = guideButtons[1];
+        if (!TopMost) TopMost = true;
+        return true;
+    }
+
     void RefreshNow() {
         string game = Game();
         ShowRules();
@@ -321,10 +400,13 @@ class OptimizerUi : Form {
             if (doing.Length > 0) line += "   " + doing;
             lastLine = Json.Str(Get(p, "last"));
             if (active && !agentAlive) lastLine = "No AI is running this now (it was cut off): Stop closes the game by its own quit and puts everything back.";
-        } else if (game != null) line = "ready: press Start and walk away; the AI does the rest";
+        } else if (game != null) line = NoAi() ? "ready: press Start, then follow the line here (you stay at the controls)"
+                                                : "ready: press Start and walk away; the AI does the rest";
         else if (noGame) line = "No game to tune on this PC yet: the line at the bottom says why" + (Standalone ? "" : " (or Learn a new game's pack)");
-        if (where.Text != line) where.Text = line;
-        if (last.Text != lastLine) last.Text = lastLine.Length > 160 ? lastLine.Substring(0, 160) + " ..." : lastLine;
+        if (!ShowGuide(game, agentAlive)) {
+            if (where.Text != line) where.Text = line;
+            if (last.Text != lastLine) last.Text = lastLine.Length > 160 ? lastLine.Substring(0, 160) + " ..." : lastLine;
+        }
         string res = game == null ? "" : ReadResult(game);
         if (result.Text != res) result.Text = res;
         bool idle = busy == null;
@@ -389,8 +471,8 @@ class OptimizerUi : Form {
         string opts = (headset.Checked ? " --headset" : "") + " --target " + TargetHz()
                       + (HeadsetId() != null ? " --headset-profile " + HeadsetId() : "");
         if (NoAi()) {
-            Py.Start("runner\\standalone.py " + Py.Quote(game) + opts);
-            SetStatus("started with no AI at " + TargetHz() + " frames a second: it walks the game's pack by itself; you can walk away");
+            Py.Start("runner\\guided.py " + Py.Quote(game) + opts);
+            SetStatus("started with you at the controls (" + TargetHz() + " frames a second): follow the line at the top, this window stays on top");
             RefreshNow();
             return;
         }
@@ -500,6 +582,17 @@ class OptimizerUi : Form {
         sb.Append(",\"progress\":").Append(Json.Write(progress));
         sb.Append(",\"last_action\":").Append(Json.Write(lastAction));
         sb.Append(",\"stop_hwnd\":").Append(stop.Handle.ToInt64());
+        sb.Append(",\"run_choice\":").Append(Json.Write(Standalone ? RunChoice : ""));
+        sb.Append(",\"no_ai_choice\":").Append(Json.Write(agents.Items.Count > 1 ? agents.Items[1].ToString() : agents.Items.Count > 0 ? agents.Items[0].ToString() : ""));
+        sb.Append(",\"guide_line\":").Append(Json.Write(guideId != null ? where.Text : ""));
+        sb.Append(",\"guide_buttons\":[");
+        for (int i = 0; i < guideButtons.Count; i++) sb.Append(i > 0 ? "," : "").Append(Json.Write(guideButtons[i]));
+        sb.Append("],\"guide_hwnds\":[").Append(guide1.Handle.ToInt64()).Append(",").Append(guide2.Handle.ToInt64()).Append("]");
+        sb.Append(",\"topmost\":").Append(TopMost ? "true" : "false");
+        sb.Append(",\"guide_line_right\":").Append(where.Right).Append(",\"guide_line_bottom\":").Append(where.Bottom);
+        sb.Append(",\"guide_button_left\":").Append(guide1.Left).Append(",\"why_top\":").Append(last.Top);
+        sb.Append(",\"guide_line_top\":").Append(where.Top).Append(",\"rules_bottom\":").Append(rules.Bottom);
+        sb.Append(",\"why_bottom\":").Append(last.Bottom).Append(",\"result_top\":").Append(result.Top);
         sb.Append(",\"main_hwnd\":").Append(Handle.ToInt64()).Append("}");
         try {
             string path = Path.Combine(Program.TestDir, "window-state.json"), tmp = path + ".tmp";

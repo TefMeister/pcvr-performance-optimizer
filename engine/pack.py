@@ -193,5 +193,7 @@ def rows():
         out.append({"name": name, "label": p.get("label", name), "installed": installed(p),
                     "complete": not probs, "problems": probs, "unchecked": len(p.get("unchecked") or []),
                     "draft": bool(p.get("draft")), "rules": p.get("rules") or [],
-                    "standalone": not standalone_problems(p), "needs_ai": standalone_problems(p)})
+                    # guided mode (OPT-070): the person drives the game, so every complete pack runs with no AI;
+                    # standalone_problems() still tells runner/standalone.py's robot route (showcase, tests) apart
+                    "standalone": True, "needs_ai": []})
     return out

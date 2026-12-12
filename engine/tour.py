@@ -492,6 +492,16 @@ def left(game):
     save(game, tour)
 
 
+def skipped(game):
+    """Guided mode (OPT-070): the person pressed "Skip this place"; the tour leaves it out and goes on."""
+    tour = load(game)
+    tour["here"] = None
+    e = _entry(tour, tour["at"])
+    e["status"] = "unreachable"
+    _leave(tour, "skipped by the person")
+    save(game, tour)
+
+
 def crashed(game):
     tour = load(game)
     tour["here"] = None

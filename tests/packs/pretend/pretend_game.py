@@ -6,7 +6,9 @@ While it "runs" it:
     /api/console/command ("quit" quits it; anything else is set as a value);
   - writes frame-meter rows into the meter folder (<OPTIMIZER_DIR>/meter), fast-forwarded so a short look holds
     enough frames: heavy (one frame in ten late) while r.Pretend.Heavy is 1, smooth when it is 0;
-  - logs every command it was sent to <home>/pretend-commands.log.
+  - logs every command it was sent to <home>/pretend-commands.log;
+  - with OPTIMIZER_PRETEND_LIVE=1, also keeps the meter's live reading (<meter>/pretend_game.live.json, as the real
+    meter does), so guided mode's DONE check sees the game drawing (OPT-070).
 It quits only when told to through its connector: there is no other way out (the toolbox must never kill it).
 """
 import json
@@ -77,6 +79,11 @@ def frames():
                 chunk.append(f"{t:.3f},{iv:.3f},2.0,4.000,{PERIOD:.3f},{int(iv > 1.5 * PERIOD)}\n")
             f.write("".join(chunk))
             f.flush()
+            if os.environ.get("OPTIMIZER_PRETEND_LIVE") == "1":
+                live = os.path.join(METER, "pretend_game.live.json")
+                with open(live + ".tmp", "w", encoding="utf-8") as lf:
+                    json.dump({"fps": 1000.0 / PERIOD, "worst_ms": PERIOD * 2, "missed": 0}, lf)
+                os.replace(live + ".tmp", live)
             QUIT.wait(0.1)
 
 

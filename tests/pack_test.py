@@ -115,6 +115,17 @@ def main():
     check(all("TTW VR - MCP" in k["file"] for k in fo["settings"]["knobs"]) and "TTW VR - MCP" in fo["launch"]["args"],
           "fallout-ttw-vr: only the 'TTW VR - MCP' profile, never Tefa's play profile")
 
+    old = os.environ.get("OPTIMIZER_PACKS_DIR")
+    os.environ["OPTIMIZER_PACKS_DIR"] = real
+    try:
+        rows = {r["name"]: r for r in P.rows()}
+    finally:
+        if old is None:
+            os.environ.pop("OPTIMIZER_PACKS_DIR")
+        else:
+            os.environ["OPTIMIZER_PACKS_DIR"] = old
+    check(all(rows[n]["standalone"] and not rows[n]["needs_ai"] for n in rows if rows[n]["complete"]),
+          "guided mode (OPT-070): every complete pack runs with no AI, Silent Hill 2 and Fallout too")
     print("pack_test: " + ("all passed" if not fails else f"{fails} FAILED"))
     return 1 if fails else 0
 

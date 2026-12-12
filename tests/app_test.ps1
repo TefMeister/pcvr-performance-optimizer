@@ -27,10 +27,12 @@ public static class Post {
 }
 "@
 
-# it builds
+# it builds (a fresh program, not an old one left from an earlier build: 2026-12-12 a locked file failed the build
+# and the old program passed this check)
+$built0 = Get-Date
 & cmd /c "`"$root\build.bat`"" | Out-Null
 $exe = Join-Path $root "dist\TheOptimizer.exe"
-Check (Test-Path $exe) "the window builds with Windows' own compiler"
+Check ((Test-Path $exe) -and (Get-Item $exe).LastWriteTime -ge $built0.AddSeconds(-2)) "the window builds with Windows' own compiler (a fresh program)"
 
 # a test folder: the pretend pack, the pretend game's program, a run left going
 $t = Join-Path ([IO.Path]::GetTempPath()) ("optimizer-app-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
@@ -94,6 +96,37 @@ Check ($s2.games -contains "pretend") "the Standalone download lists a game whos
 [Post]::PostMessage([IntPtr][long]$s2.main_hwnd, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 $p2.WaitForExit(10000) | Out-Null
 Check ($s.agents -eq 3) "the AI-assisted window offers Claude Code, No AI and other agents (OPT-050)"
+Check ($s2.run_choice -eq "You at the controls (no AI)") "the Standalone window says the person is at the controls (OPT-070)"
+Check ($s.no_ai_choice -eq "No AI (you at the controls)") "the AI-assisted window's no-AI choice says the person is at the controls (OPT-070)"
+
+# guided mode (OPT-070): a guided run going, its step in guide.json: the step line, its buttons, the window on top;
+# a button press is written as the answer; no step: not on top
+$t3 = Join-Path $t "guided"; New-Item -ItemType Directory -Force "$t3\optimizer\pretend\agent" | Out-Null
+'{"id": "t1", "line": "Start the game and go to Village - Church, at the typewriter. Press DONE when you are standing there.", "why": "about 3 game starts for this game", "buttons": ["DONE", "Skip this place"], "since": 0}' |
+    Set-Content -Encoding UTF8 "$t3\optimizer\pretend\guide.json"
+('{"pid": ' + $PID + ', "agent": "guided", "kind": "guided"}') | Set-Content -Encoding UTF8 "$t3\optimizer\pretend\agent\run.json"
+$p3 = Start-Process -FilePath $exe -ArgumentList @("--test-dir", "`"$t3`"") -PassThru
+for ($i = 0; $i -lt 60 -and -not (Test-Path "$t3\window-state.json"); $i++) { Start-Sleep -Milliseconds 250 }
+Start-Sleep -Milliseconds 1500
+$s3 = Get-Content "$t3\window-state.json" -Raw | ConvertFrom-Json
+Check ($s3.guide_line -eq "Start the game and go to Village - Church, at the typewriter. Press DONE when you are standing there.") "guided: the step line is shown big"
+Check ($s3.guide_line_right -le $s3.guide_button_left -and $s3.guide_line_bottom -le $s3.why_top) "guided: a long step line wraps beside the buttons, never under them or over its why line"
+Check ($s3.guide_line_top -ge $s3.rules_bottom -and $s3.why_bottom -le $s3.result_top) "guided: the step line starts below the rules line, the why line ends above the result box"
+Check ((($s3.guide_buttons) -join ",") -eq "DONE,Skip this place") "guided: the step's buttons are shown with its words"
+Check ($s3.topmost) "guided: the window stays on top while a guided run is going"
+[Post]::PostMessage([IntPtr][long]$s3.guide_hwnds[0], 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+$ans = $null
+for ($i = 0; $i -lt 40 -and -not $ans; $i++) {
+    Start-Sleep -Milliseconds 250
+    if (Test-Path "$t3\optimizer\pretend\guide-answer.json") { $ans = Get-Content "$t3\optimizer\pretend\guide-answer.json" -Raw | ConvertFrom-Json }
+}
+Check ($ans -and $ans.id -eq "t1" -and $ans.button -eq "DONE") "guided: pressing DONE writes the answer for that step"
+Remove-Item "$t3\optimizer\pretend\guide.json"
+Start-Sleep -Milliseconds 2000
+$s3 = Get-Content "$t3\window-state.json" -Raw | ConvertFrom-Json
+Check (-not $s3.topmost -and @($s3.guide_buttons).Count -eq 0) "guided: no step showing: the buttons go and the window is not on top"
+[Post]::PostMessage([IntPtr][long]$s3.main_hwnd, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+$p3.WaitForExit(10000) | Out-Null
 
 $after = Sums $real
 $same = ($before.Count -eq $after.Count) -and -not ($before.Keys | Where-Object { $before[$_] -ne $after[$_] })
