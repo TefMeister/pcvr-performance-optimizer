@@ -9,6 +9,10 @@ this runner shows the person a step in the window and waits for its button: DONE
 drawing to the headset), CLOSED (accepted only when the game has gone), or Skip this place. It never starts, closes or
 kills the game, and never touches a save: the person loads their own.
 
+Frozen / crashed (OPT-073, Tefa 2026-12-12: "so it knows that the data is void and has to be measured again from the
+start of the game"): pressed at any step, the run's readings are thrown away; the person closes the game (Task Manager
+if it will not close), every file is put back as it was, and the tour starts over from the first game start.
+
     python runner/guided.py <pack> [--target 90] [--headset-profile quest3] [--headset]
     python runner/guided.py <pack> --start-game [--headset-profile quest3]
                                     the window's "Start the game (pretend headset)" button: starts the game with the
@@ -36,7 +40,15 @@ CLOSE = "Close the game. Press CLOSED when it is closed."
 SETTLE = "Stand still and don't touch anything: letting the frame rate settle."
 MEASURE = "Stand still and don't touch anything: measuring, {s:.0f} s."
 DONE_ALL = "All done: the result is in the window. The game is yours again."
+FROZEN_CLOSE = "Close the game (if it will not close, end it in Task Manager). Press CLOSED when it is gone."
+FROZEN_WHY = ("Frozen or crashed: this run's readings were thrown away. Every file goes back as it was, "
+              "and it starts over from the first game start.")
+MAX_START_OVERS = 3             # Frozen / crashed more often than this: the run stops (the game is not stable here)
 HERE_LABEL = "where you are"          # the one place of a game with no named places (struck again at the end)
+
+
+class Frozen(Exception):
+    """Frozen / crashed was pressed: the step in hand is dropped and the run starts over."""
 
 
 class Guided:
@@ -50,6 +62,9 @@ class Guided:
         self.log(f"==== {time.strftime('%Y-%m-%d %H:%M:%S')} guided run of {pack_name}")
         self.first = True
         self.here = None
+        self.frozen_after = time.time()     # a Frozen / crashed press later than this is not handled yet
+        self.overs = 0                      # start-overs so far
+        self.closing_frozen = False
 
     def log(self, text):
         self.logf.write(text + "\n")
@@ -74,15 +89,56 @@ class Guided:
         n = 1 + places * restart
         return f"about {n} game start{'s' if n != 1 else ''} for this game"
 
-    def prompt(self, line, buttons, check):
-        why = ""
-        if self.first:
+    def frozen(self):
+        return not self.closing_frozen and GD.frozen(self.game, self.frozen_after)
+
+    def check_frozen(self):
+        if self.frozen():
+            raise Frozen()
+
+    def prompt(self, line, buttons, check, why=""):
+        if self.first and not why:
             why, self.first = self.starts_expected(), False
         pid = GD.ask(self.game, line, why, buttons)
         self.log(f"asked: {line} {buttons}")
-        b = GD.wait(self.game, pid, check=check, stop_check=self.stopped)
+        b = GD.wait(self.game, pid, check=check, stop_check=lambda: self.stopped() or self.frozen())
         self.log(f"answer: {b}")
+        if b is None:
+            self.check_frozen()
         return b
+
+    def start_over(self):
+        """Frozen / crashed: readings thrown away, the game closed by the person, every file back, a new tour.
+        Returns False when the run must end (stopped, or frozen too often)."""
+        self.frozen_after = time.time()
+        GD.clear_frozen(self.game)
+        self.overs += 1
+        self.log(f"Frozen / crashed pressed (start-over {self.overs}): the readings of tour "
+                 f"{T.load(self.game).get('stamp')} are thrown away")
+        if self.overs > MAX_START_OVERS:
+            self.end(1, f"the game froze or crashed {self.overs} times: it does not run steadily enough to measure")
+            return False
+        if self.box._running():
+            self.closing_frozen = True
+            try:
+                b = self.prompt(FROZEN_CLOSE, ["CLOSED"], lambda b: GD.closed(self.box.exe), why=FROZEN_WHY)
+            finally:
+                self.closing_frozen = False
+            if b is None:
+                return False
+        from engine import finish as F
+        for line in F.undo(self.game):
+            self.log("put back: " + line)
+        res, _ = self.call("spots_find")
+        if not res.get("spots"):
+            self.end(1, "no place to measure")
+            return False
+        tour = T.load(self.game)
+        tour["start_overs"] = self.overs
+        T.save(self.game, tour)
+        self.frozen_after = time.time()
+        GD.clear_frozen(self.game)
+        return True
 
     def ask_closed(self):
         if not self.box._running():
@@ -137,52 +193,66 @@ class Guided:
         for _ in range(MAX_STEPS):
             if self.stopped():
                 return 1
-            st, err = self.call("next_step")
-            if err:
-                return self.end(1, "the tour could not say its next step: " + st.get("say", ""))
-            do = st.get("do")
-            if do == "reach":
-                if not self.reach(st):
+            try:
+                self.check_frozen()
+                code = self.step()
+            except Frozen:
+                if not self.start_over():
                     return 1
-            elif do == "settle_wait":
-                self.say(SETTLE)
-                self.call("settle_wait")
-            elif do == "look_and_measure":
-                self.say(MEASURE.format(s=C.GUIDED_MEASURE_S))
-                r, err = self.call("look_and_measure", still=True)
-                if err or not self.box._running():
-                    self.call("report_crash")           # closed or crashed meanwhile: the tour asks to start again
-            elif do == "set":
-                r, err = self.call("setting_set", knob=st["knob"], to=st["to"])
-                if err and "quit_game first" in r.get("say", ""):
-                    if not self.ask_closed():
-                        return 1
-                    r, err = self.call("setting_set", knob=st["knob"], to=st["to"])
-                if err:
-                    return self.end(1, "a setting could not be changed: " + r.get("say", ""))
-            elif do == "godmode":
-                _, err = self.call("godmode")               # the game's console, when the pack has one
-                if err:
-                    T.godmode_on(self.game)                 # not reachable: the tour goes on without it
-                    self.log("god mode could not be switched on: measured without it")
-            elif do == "connector_cost":
-                self.call("connector_cost")
-            elif do == "apply_all":
-                from engine import finish as F
-                if F.needs_write(self.game) and not self.ask_closed():     # nothing changed: no need to close
-                    return 1
-                r, err = self.call("apply_all")
-                if err:
-                    return self.end(1, "the settings could not be written: " + r.get("say", ""))
-            elif do == "finish":
-                self.call("result")
-                self.say(DONE_ALL)
-                return 0
-            elif do == "stop":
-                return self.end(1, st.get("say", "a stop rule fired"))
-            else:
-                return self.end(1, f"a step guided mode does not know: {do}")
+                continue
+            if code is not None:
+                return code
         return self.end(1, f"no end after {MAX_STEPS} steps")
+
+    def step(self):
+        """One step of the tour; None = go on, else the run's exit code."""
+        st, err = self.call("next_step")
+        if err:
+            return self.end(1, "the tour could not say its next step: " + st.get("say", ""))
+        do = st.get("do")
+        if do == "reach":
+            if not self.reach(st):
+                return 1
+        elif do == "settle_wait":
+            self.say(SETTLE)
+            self.call("settle_wait")
+        elif do == "look_and_measure":
+            self.say(MEASURE.format(s=C.GUIDED_MEASURE_S))
+            r, err = self.call("look_and_measure", still=True)
+            self.check_frozen()                     # pressed while it measured: this reading is not used
+            if err or not self.box._running():
+                self.call("report_crash")           # closed or crashed meanwhile: the tour asks to start again
+        elif do == "set":
+            r, err = self.call("setting_set", knob=st["knob"], to=st["to"])
+            if err and "quit_game first" in r.get("say", ""):
+                if not self.ask_closed():
+                    return 1
+                r, err = self.call("setting_set", knob=st["knob"], to=st["to"])
+            if err:
+                return self.end(1, "a setting could not be changed: " + r.get("say", ""))
+        elif do == "godmode":
+            _, err = self.call("godmode")               # the game's console, when the pack has one
+            if err:
+                T.godmode_on(self.game)                 # not reachable: the tour goes on without it
+                self.log("god mode could not be switched on: measured without it")
+        elif do == "connector_cost":
+            self.call("connector_cost")
+        elif do == "apply_all":
+            from engine import finish as F
+            if F.needs_write(self.game) and not self.ask_closed():     # nothing changed: no need to close
+                return 1
+            r, err = self.call("apply_all")
+            if err:
+                return self.end(1, "the settings could not be written: " + r.get("say", ""))
+        elif do == "finish":
+            self.call("result")
+            self.say(DONE_ALL)
+            return 0
+        elif do == "stop":
+            return self.end(1, st.get("say", "a stop rule fired"))
+        else:
+            return self.end(1, f"a step guided mode does not know: {do}")
+        return None
 
 
 def _opt(argv, name):

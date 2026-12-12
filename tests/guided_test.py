@@ -39,13 +39,14 @@ def read(path):
 
 
 class Person:
-    """Plays the person at the controls. mode: 'normal', 'close_while_measuring' or 'skip_first'."""
+    """Plays the person at the controls. mode: 'normal', 'close_while_measuring', 'skip_first' or 'frozen'."""
 
     def __init__(self, gdir, mode="normal"):
         self.gdir, self.mode = gdir, mode
         self.seen = []                 # (line, why) of every prompt, in order
         self.refused_done = self.refused_closed = False
         self.closed_mid_measure = self.skipped = False
+        self.froze = None              # the tour's stamp when Frozen / crashed was pressed
         self.done_tries = {}
         self.run_kind = None
 
@@ -106,6 +107,10 @@ class Person:
                 and not self.closed_mid_measure and self.running():
             self.closed_mid_measure = True
             self.close_game()
+        elif line.startswith("Stand still") and "measuring" in line and self.mode == "frozen" and self.froze is None:
+            self.froze = (read(os.path.join(self.gdir, "tour.json")) or {}).get("stamp") or "?"
+            with open(os.path.join(self.gdir, "guide-frozen.json"), "w", encoding="utf-8") as f:
+                json.dump({"at": time.time()}, f)        # the window's Frozen / crashed button (OPT-073)
 
     def play(self, proc):
         t0, last = time.time(), None
@@ -232,6 +237,18 @@ def main():
     check(any("go where you want it tuned" in l for l, _ in p.seen), "no named places: the person is asked to go where they want it tuned")
     from engine import spots as SP
     check(not SP.active("pretend"), "the 'where you are' place does not stay on the list for later runs")
+    r = one_run("frozen")
+    p = r["person"]
+    starts = [l for l, _ in p.seen if l.startswith("Start the game")]
+    thrown = [w for l, w in p.seen if l.startswith("Close the game") and "thrown away" in w]
+    check(p.froze is not None, "the person pressed Frozen / crashed while it measured")
+    check(thrown, f"it asked to close the game, saying the readings were thrown away ({p.seen[-6:]!r})")
+    check(r["code"] == 0 and r["tour"].get("phase") == "done" and len(starts) >= 2,
+          f"it started over from a new game start and ended done (exit {r['code']}, {len(starts)} start prompts)")
+    check(r["tour"].get("start_overs") == 1, f"the new tour counts one start-over ({r['tour'].get('start_overs')})")
+    old_tour = os.path.join(r["g"], "tours", str(p.froze))
+    check(not os.path.isfile(os.path.join(old_tour, "result.txt")), "the thrown-away tour left no result")
+    check(not os.path.exists(os.path.join(r["g"], "guide-frozen.json")), "the press is cleared once handled")
     stop_while_running()
     print("guided_test: " + ("all passed" if not fails else f"{fails} FAILED"))
     return 1 if fails else 0

@@ -69,6 +69,11 @@ class OptimizerUi : Form {
     // follows instructions ... press button "DONE" ... press "CLOSED" and so on"): the guided run's step buttons; their
     // words come from the step (guide.json); a press is written to guide-answer.json for the runner to check.
     readonly SkinButton guide1 = new SkinButton(), guide2 = new SkinButton(), startGame = new SkinButton();
+    // 0.1.23 (OPT-073, Tefa 2026-12-12: "a button that says frozen/crashed, so it knows that the data is void and has to
+    // be measured again from the start of the game"): shown at every guided step; two presses (no pop-up over the game)
+    readonly SkinButton frozenBtn = new SkinButton();
+    DateTime frozenArmed = DateTime.MinValue;
+    const string FrozenText = "Frozen / crashed", FrozenSure = "Sure? Press again";
     string guideId = null;
     readonly List<string> guideButtons = new List<string>();
     const string NoAiChoice = "No AI (you at the controls)", RunChoice = "You at the controls (no AI)";
@@ -177,13 +182,21 @@ class OptimizerUi : Form {
         startGame.Text = "Start the game (pretend headset)"; startGame.FlatStyle = FlatStyle.Flat; startGame.ForeColor = Color.White;
         startGame.BackColor = Color.FromArgb(52, 58, 80); startGame.Tag = startGame.BackColor; startGame.Visible = false;
         startGame.FlatAppearance.BorderColor = Color.FromArgb(78, 84, 106); startGame.Anchor = AnchorStyles.Right | AnchorStyles.Top;
-        startGame.Bounds = new Rectangle(770, 236, 330, 30);
+        startGame.Bounds = new Rectangle(770, 236, 214, 30);
         startGame.Click += (s, e) => {
             string game = Game(); if (game == null) return;
             Py.Start("runner\\guided.py " + Py.Quote(game) + " --start-game" + (HeadsetId() != null ? " --headset-profile " + HeadsetId() : ""));
             SetStatus("starting the game on the pretend headset ...");
         };
         Controls.Add(startGame);
+        frozenBtn.Text = FrozenText; frozenBtn.FlatStyle = FlatStyle.Flat; frozenBtn.ForeColor = Color.White;
+        frozenBtn.BackColor = Color.FromArgb(120, 44, 44); frozenBtn.Tag = frozenBtn.BackColor; frozenBtn.Visible = false;
+        frozenBtn.FlatAppearance.BorderColor = Color.FromArgb(78, 84, 106); frozenBtn.Anchor = AnchorStyles.Right | AnchorStyles.Top;
+        frozenBtn.Font = new Font("Segoe UI", 9.5f);
+        frozenBtn.Bounds = new Rectangle(990, 236, 110, 30);
+        frozenBtn.Click += (s, e) => FrozenPress();
+        tip.SetToolTip(frozenBtn, "The game froze or crashed: this run's readings are thrown away and it starts over from the first game start (press twice)");
+        Controls.Add(frozenBtn);
         tip.SetToolTip(share, "Help improve PCVR Performance Optimizer: send this tour's result to the developer (you see it all first)");
         games.SelectedIndexChanged += (s, e) => { ShowLastTarget(); RefreshNow(); };
         timer.Interval = 1000;
@@ -348,6 +361,26 @@ class OptimizerUi : Form {
         } catch (IOException) { }
     }
 
+    // the first press arms it for a few seconds, the second writes guide-frozen.json for the runner (engine/guide.py)
+    void FrozenPress() {
+        string game = Game();
+        if (game == null || guideId == null) return;
+        if ((DateTime.Now - frozenArmed).TotalSeconds > 6) {
+            frozenArmed = DateTime.Now; frozenBtn.Text = FrozenSure;
+            SetStatus("press it again to throw this run's readings away and start over from the first game start");
+            return;
+        }
+        frozenArmed = DateTime.MinValue; frozenBtn.Text = FrozenText;
+        string path = Path.Combine(Program.BaseDir(), game, "guide-frozen.json"), tmp = path + ".tmp";
+        double now = (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+        try {
+            File.WriteAllText(tmp, "{\"at\":" + now.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) + "}");
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(tmp, path);
+            SetStatus("Frozen / crashed: this run's readings are thrown away; follow the line");
+        } catch (IOException) { }
+    }
+
     // the step line wraps in the space left of the buttons (two lines at most), its why line under it, the result box
     // below both; back to the normal one-line layout when no step shows
     void GuideLayout(bool guided) {
@@ -373,7 +406,7 @@ class OptimizerUi : Form {
         guideButtons.Clear();
         if (g == null) {
             guideId = null;
-            guide1.Visible = guide2.Visible = startGame.Visible = false;
+            guide1.Visible = guide2.Visible = startGame.Visible = frozenBtn.Visible = false;
             if (where.Font != WhereFont) { where.Font = WhereFont; GuideLayout(false); }
             if (TopMost) TopMost = false;
             return false;
@@ -388,6 +421,8 @@ class OptimizerUi : Form {
         if (guideButtons.Count > 0 && guide1.Text != guideButtons[0]) guide1.Text = guideButtons[0];
         if (guideButtons.Count > 1 && guide2.Text != guideButtons[1]) guide2.Text = guideButtons[1];
         startGame.Visible = line.StartsWith("Start the game") && !headset.Checked;
+        frozenBtn.Visible = true;
+        if (frozenBtn.Text != FrozenText && (DateTime.Now - frozenArmed).TotalSeconds > 6) frozenBtn.Text = FrozenText;
         if (!TopMost) TopMost = true;
         return true;
     }
@@ -603,6 +638,9 @@ class OptimizerUi : Form {
         sb.Append("],\"guide_hwnds\":[").Append(guide1.Handle.ToInt64()).Append(",").Append(guide2.Handle.ToInt64()).Append("]");
         sb.Append(",\"topmost\":").Append(TopMost ? "true" : "false");
         sb.Append(",\"start_game_visible\":").Append(startGame.Visible ? "true" : "false");
+        sb.Append(",\"frozen_visible\":").Append(frozenBtn.Visible ? "true" : "false");
+        sb.Append(",\"frozen_hwnd\":").Append(frozenBtn.Handle.ToInt64());
+        sb.Append(",\"frozen_text\":").Append(Json.Write(frozenBtn.Text));
         sb.Append(",\"guide_line_right\":").Append(where.Right).Append(",\"guide_line_bottom\":").Append(where.Bottom);
         sb.Append(",\"guide_button_left\":").Append(guide1.Left).Append(",\"why_top\":").Append(last.Top);
         sb.Append(",\"guide_line_top\":").Append(where.Top).Append(",\"rules_bottom\":").Append(rules.Bottom);

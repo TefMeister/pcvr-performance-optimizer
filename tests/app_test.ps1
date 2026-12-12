@@ -122,10 +122,21 @@ for ($i = 0; $i -lt 40 -and -not $ans; $i++) {
     if (Test-Path "$t3\optimizer\pretend\guide-answer.json") { $ans = Get-Content "$t3\optimizer\pretend\guide-answer.json" -Raw | ConvertFrom-Json }
 }
 Check ($ans -and $ans.id -eq "t1" -and $ans.button -eq "DONE") "guided: pressing DONE writes the answer for that step"
+# OPT-073: Frozen / crashed at every step, two presses (the first only arms it)
+Check ($s3.frozen_visible) "guided: a Frozen / crashed button shows at every step (OPT-073)"
+$fz = "$t3\optimizer\pretend\guide-frozen.json"
+[Post]::PostMessage([IntPtr][long]$s3.frozen_hwnd, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+Start-Sleep -Milliseconds 1500
+$s3 = Get-Content (Join-Path $t3 "window-state.json") -Raw | ConvertFrom-Json
+Check (-not (Test-Path $fz) -and $s3.frozen_text -eq "Sure? Press again") "guided: the first Frozen / crashed press only asks 'Sure? Press again'"
+[Post]::PostMessage([IntPtr][long]$s3.frozen_hwnd, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+$fzat = $null
+for ($i = 0; $i -lt 20 -and -not $fzat; $i++) { Start-Sleep -Milliseconds 250; if (Test-Path $fz) { try { $fzat = (Get-Content $fz -Raw | ConvertFrom-Json).at } catch { } } }
+Check ($fzat -and [math]::Abs($fzat - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -lt 60) "guided: the second press writes the Frozen / crashed press with its time for the runner"
 Remove-Item "$t3\optimizer\pretend\guide.json"
 Start-Sleep -Milliseconds 2000
 $s3 = Get-Content "$t3\window-state.json" -Raw | ConvertFrom-Json
-Check (-not $s3.topmost -and @($s3.guide_buttons).Count -eq 0 -and -not $s3.start_game_visible) "guided: no step showing: the buttons go and the window is not on top"
+Check (-not $s3.topmost -and @($s3.guide_buttons).Count -eq 0 -and -not $s3.start_game_visible -and -not $s3.frozen_visible) "guided: no step showing: the buttons go and the window is not on top"
 [Post]::PostMessage([IntPtr][long]$s3.main_hwnd, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 $p3.WaitForExit(10000) | Out-Null
 

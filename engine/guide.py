@@ -5,6 +5,10 @@ the game - when closed press "CLOSED" and so on, walk the user through every ste
 The runner writes <game>/guide.json (the step line, a why line, the buttons); the window shows it and writes
 <game>/guide-answer.json ({"id", "button"}) when a button is pressed. A press is checked before it counts: DONE needs
 fresh frames from the game, CLOSED needs the game gone; a refused press puts the reason on the why line.
+
+OPT-073 (Tefa 2026-12-12: "the optimzer must have a button that says frozen/crashed, so it knows that the data is void
+and has to be measured again from the start of the game"): the window's Frozen / crashed button, shown at every step,
+writes <game>/guide-frozen.json ({"at": seconds}); the runner throws the run's readings away and starts over.
 """
 import json
 import os
@@ -20,6 +24,23 @@ FRESH_S = 3                    # a meter reading older than this is not "the gam
 def _paths(game):
     d = C.game_dir(game)
     return os.path.join(d, "guide.json"), os.path.join(d, "guide-answer.json")
+
+
+def _frozen_path(game):
+    return os.path.join(C.game_dir(game), "guide-frozen.json")
+
+
+def frozen(game, after):
+    """True when Frozen / crashed was pressed later than `after` (the run's start, or the last press handled)."""
+    try:
+        with open(_frozen_path(game), encoding="utf-8") as f:
+            return float(json.load(f).get("at") or 0) > after
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
+def clear_frozen(game):
+    _remove(_frozen_path(game))
 
 
 def _write(path, data):
@@ -97,6 +118,7 @@ def wait(game, prompt_id, check=None, stop_check=None):
 def clear(game):
     for p in _paths(game):
         _remove(p)
+    clear_frozen(game)
 
 
 def frames_fresh(exe):

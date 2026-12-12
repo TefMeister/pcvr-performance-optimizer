@@ -90,9 +90,18 @@ def main():
         os.environ["OPTIMIZER_FAKE_RUNNING"] = "0"
         check(GD.closed(exe) is None, "the game gone: CLOSED is accepted")
 
+        # OPT-073 (Tefa 2026-12-12: "a button that says frozen/crashed, so it knows that the data is void and has to be
+        # measured again from the start of the game"): the window writes guide-frozen.json at any step
+        t0 = time.time()
+        check(not GD.frozen(g, t0 - 1), "no Frozen / crashed press yet")
+        with open(os.path.join(gd, "guide-frozen.json"), "w", encoding="utf-8") as f:
+            json.dump({"at": t0}, f)
+        check(GD.frozen(g, t0 - 1), "a Frozen / crashed press after the run started counts")
+        check(not GD.frozen(g, t0 + 1), "a press from before (an earlier run, or one already handled) does not")
         GD.clear(g)
         check(not os.path.exists(os.path.join(gd, "guide.json")) and not os.path.exists(
-            os.path.join(gd, "guide-answer.json")), "clear removes both files")
+            os.path.join(gd, "guide-answer.json")) and not os.path.exists(os.path.join(gd, "guide-frozen.json")),
+              "clear removes the step, its answer and a Frozen / crashed press")
     finally:
         shutil.rmtree(t, ignore_errors=True)
     print("guide_test: " + ("all passed" if not fails else f"{fails} FAILED"))
