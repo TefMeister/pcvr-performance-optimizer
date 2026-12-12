@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.19";
+    public const string Version = "0.1.20";
     public static string TestDir;
 
     [STAThread]
