@@ -3,8 +3,9 @@
 *Formerly "The Optimizer" (renamed 2026-12-12, 0.1.16: the old name was too broad). Its folders on your PC keep the
 old name, `TheOptimizer`, so earlier runs and their backups are still found.*
 
-> 🔧 **0.1.19, being built.** Run so far in one real game (Silent Hill 2, the remake, in UEVR), with the pretend
-> headset and once with a real one. Every version stays 0.x for now. Every file it changes is backed up first, and
+> 🔧 **0.1.25, being built.** Run so far in two real games: Silent Hill 2 (the remake, in UEVR), with the pretend
+> headset and once with a real one, and Resident Evil Village in guided mode (you at the controls) on the pretend
+> headset. Every version stays 0.x for now. Every file it changes is backed up first, and
 > **Undo** puts them back.
 
 PCVR Performance Optimizer: an app that finds the best-looking settings a PC VR game can hold at your headset's frame rate (72, 80,
