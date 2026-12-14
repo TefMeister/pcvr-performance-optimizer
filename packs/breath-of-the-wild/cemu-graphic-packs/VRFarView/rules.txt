@@ -1,0 +1,107 @@
+[Definition]
+titleIds = 00050000101C9300,00050000101C9400,00050000101C9500
+name = VR Far View
+path = "The Legend of Zelda: Breath of the Wild/Mods/VR Far View"
+description = Crementif's Draw Distance pack with steps past its top ones, for VR on a strong PC. Use it INSTEAD of Draw Distance, never both.|Needs the Extended Memory pack.|Objects: the game compares distance squared x (2 - setting), so 1.5 = about 1.4x as far, 1.75 = 2x, 1.9 = about 3x; 2.0 or more would draw everything and is not offered.||Draw Distance made by Crementif; the extra steps added for Tefa's BotW VR, 2026-12-14.
+version = 6
+
+[Default]
+$actor = 2.0
+$object = 1.75
+$tree = 0.5*0.15
+$grass = 1000*0.3
+$textureLODBias:int = -1
+
+# NPC, enemies and other entities
+
+[Preset]
+name = Ultra (1.5x)
+category = NPC, Enemies And Other Entities
+$actor = 1.5
+
+[Preset]
+name = Extreme (2x)
+category = NPC, Enemies And Other Entities
+default = 1
+$actor = 2.0
+
+[Preset]
+name = Beyond (2.5x, test)
+category = NPC, Enemies And Other Entities
+$actor = 2.5
+
+# Terrain, buildings, landmarks, bushes and other objects
+
+[Preset]
+name = Ultra (1.5, about 1.4x as far)
+category = Terrain, Buildings, Landmarks And Other Objects
+$object = 1.5
+
+[Preset]
+name = Beyond (1.75, about 2x as far)
+category = Terrain, Buildings, Landmarks And Other Objects
+default = 1
+$object = 1.75
+
+[Preset]
+name = Max (1.9, about 3x as far, test)
+category = Terrain, Buildings, Landmarks And Other Objects
+$object = 1.9
+
+# Trees: how far trees stay real 3D before turning into flat cards
+
+[Preset]
+name = Extreme
+category = Trees (3D Before Flat Cards)
+$tree = 0.5*0.25
+
+[Preset]
+name = Beyond
+category = Trees (3D Before Flat Cards)
+default = 1
+$tree = 0.5*0.15
+
+[Preset]
+name = Max (test)
+category = Trees (3D Before Flat Cards)
+$tree = 0.5*0.1
+
+# Grass blades: lower number = grass drawn further out
+
+[Preset]
+name = Extreme (0.5)
+category = Grass Distance
+$grass = 1000*0.5
+
+[Preset]
+name = Beyond (0.3)
+category = Grass Distance
+default = 1
+$grass = 1000*0.3
+
+[Preset]
+name = Max (0.2, test)
+category = Grass Distance
+$grass = 1000*0.2
+
+# Distant texture detail
+
+[Preset]
+name = Normal
+category = Texture Distance Detail
+$textureLODBias:int = 0
+
+[Preset]
+name = Slightly higher (-1)
+category = Texture Distance Detail
+default = 1
+$textureLODBias:int = -1
+
+[Preset]
+name = Higher (-2)
+category = Texture Distance Detail
+$textureLODBias:int = -2
+
+[TextureRedefine]
+formats = 0x31,0x32,0x34,0x35,0x431,0x432,0x433,0x434,0x234,0x235
+overwriteRelativeLodBias = $textureLODBias

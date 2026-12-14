@@ -1,0 +1,30 @@
+[Definition]
+titleIds = 00050000101C9300,00050000101C9400,00050000101C9500
+name = VR Texture Filtering
+path = "The Legend of Zelda: Breath of the Wild/Mods/VR Texture Filtering"
+description = Sharper ground and walls at a distance (anisotropic filtering) with no shader files, so it cannot clash with BetterVR's own Graphics pack.|Taken from the Enhancements pack's texture filtering lines (made by Kiri, Jamie, M&&M, Pig, Skyth), without its post-processing shaders.
+version = 6
+
+[Default]
+$anisotropy = 16
+
+[Preset]
+name = 16x (Sharpest)
+category = Anisotropic Filtering
+default = 1
+$anisotropy = 16
+
+[Preset]
+name = 8x
+category = Anisotropic Filtering
+$anisotropy = 8
+
+[Preset]
+name = 4x
+category = Anisotropic Filtering
+$anisotropy = 4
+
+[TextureRedefine]
+tileModesExcluded = 0x001 # ignore cpu processed textures (ex. videos)
+formatsExcluded = 0x001,0x005,0x007,0x019,0x01a,0x01f,0x122,0x41a,0x806,0x80e,0x816,0x820 # ignore viewports, cubemaps, and shadows
+overwriteAnisotropy = $anisotropy
