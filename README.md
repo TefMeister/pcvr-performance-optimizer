@@ -3,10 +3,10 @@
 *Formerly "The Optimizer" (renamed 2026-12-12, 0.1.16: the old name was too broad). Its folders on your PC keep the
 old name, `TheOptimizer`, so earlier runs and their backups are still found.*
 
-> 🔧 **0.1.25, being built.** Run so far in two real games: Silent Hill 2 (the remake, in UEVR), with the pretend
-> headset and once with a real one, and Resident Evil Village in guided mode (you at the controls) on the pretend
-> headset. Every version stays 0.x for now. Every file it changes is backed up first, and
-> **Undo** puts them back.
+> 🔧 **0.1.26, being built.** Run so far in real games: Silent Hill 2 (the remake, in UEVR) with the pretend headset
+> and once with a real one, The Darkness (our port), and Resident Evil Village with the AI and with no AI, on the
+> pretend headset as a Quest 3 and as a Pimax Dream Air. Every version stays 0.x for now. Every file it changes is
+> backed up first, and **Undo** puts them back.
 
 PCVR Performance Optimizer: an app that finds the best-looking settings a PC VR game can hold at your headset's frame rate (72, 80,
 90, 100, 120 or 144 frames a second, picked in the window). You pick the game; an AI agent launches it, visits its heaviest spots, measures and tunes, then leaves the best settings in place.
@@ -73,8 +73,8 @@ The Silent Hill 2 pack looks for:
 
 The Darkness pack looks for our port's builds (`C:\NonSteam\the-darkness\build-home-xr-b*`, the newest one), the
 Village pack for the game in your Steam libraries (REFramework's VR files beside it) and for **named saves** you keep
-first (`python -m engine.cli saves keep resident-evil-village "<a name>"`: a tour starts only from named saves, never
-a slot number), the Fallout pack for Mod Organizer in `C:\Modlists\TTW VR`.
+first for an AI run (`python -m engine.cli saves keep resident-evil-village "<a name>"`: the AI starts only from named
+saves, never a slot number; with no AI you load your own save), the Fallout pack for Mod Organizer in `C:\Modlists\TTW VR`.
 
 **Fallout is report only:** it measures what each HD pack (textures, flora, water, the far view) costs at the worst
 places, by turning it off for one test and back on, and the result says keep, a smaller version, or without it. It
@@ -104,35 +104,74 @@ this repository (the source; the files below are not in the download zip):
 
 ## Use
 
+There are two ways to run it. Both measure the same way, change the same settings and end with the same result; the
+difference is who drives the game.
+
+### With an AI (Claude Code): press Start and walk away
+
 1. Make sure the game's VR mod and its live connector are installed and work (for Silent Hill 2: the VR mod's own
-   launcher and [UEVR-MCP](https://github.com/elliotttate/uevr-mcp)), and that Steam is running.
-2. Open **PCVR Performance Optimizer**, pick the game, the AI, the **Headset** (the one found on your PC comes first: Quest 3,
-   Quest 2, and the Pimax Dream Air from its public specs; the pretend headset is set to it for the run) and the **Target** (your headset's refresh rate: 72, 80, 90, 100, 120
-   or 144 frames a second; the tour holds that rate, and the window remembers your pick per game), press **Start**,
-   and walk away. The middle line says where the run
-   is (which spot, what it is doing). The run takes a while: every spot is visited, looked around at and measured, and
-   every change is tested.
-3. When it is done, the result is in the window, and in `result.txt` in the game's folder under
-   `%LOCALAPPDATA%\TheOptimizer`. Every tour also leaves a **tour card** there (`tours`: the tour, the result and a
-   table of what each change cost; with [Lanes](https://github.com/TefMeister/lanes-plugin) its Gold Digger shelves it,
-   so costs are learned across games). **Undo** puts every file it changed back as it was. **Stop** at any time closes
-   the game by its own quit and puts your saves back.
+   launcher and [UEVR-MCP](https://github.com/elliotttate/uevr-mcp)), that Steam is running, and that Claude Code is
+   installed and signed in.
+2. Open **PCVR Performance Optimizer** and pick:
+   - **Game**: the game to tune;
+   - **AI**: Claude Code;
+   - **Target**: your headset's refresh rate (72, 80, 90, 100, 120 or 144 frames a second; the window remembers it per
+     game);
+   - **Headset**: the one found on your PC comes first (Quest 3, Quest 2, the Pimax Dream Air from its public specs);
+     the pretend headset is set to it for the run. Tick **I'll wear the headset (the whole run)** to use your real one.
+3. Press **Start** and walk away. The AI starts the game, goes through its places, measures, changes one setting at a
+   time and closes the game by its own quit. The middle line says what it is doing. **Stop** ends it at any time.
+4. At the end a small window pops up (see **The result** below).
 
-Tick **I'll wear the headset (the whole run)** to run with the real headset instead of the pretend one.
-
-**No AI (you at the controls):** pick it in the AI list (the Standalone download has only this). The window stays on
-top and tells you each step in one line with one button: start the game and go to the place, **DONE** (counted once
-the game draws to the headset); stand still while it measures; close the game, **CLOSED** (counted once it has gone).
-It never starts, closes or drives the game itself and never touches a save. **Stop** leaves your game running; with
-the game closed, **Undo** puts every file back.
-
-**Share... (optional):** after a tour, it shows you the whole report (your login, home folder, PC name and e-mail
-addresses are taken out) and opens it as a ready-filled GitHub issue: you send it yourself. It helps tune the packs.
-
-**A game with no pack:** type its name beside **Learn** and press it. The AI reads the game's notes and folders and
-drafts a pack, marking every line it had to guess; the draft shows in the Game list as a draft. Check the marked
-lines (the pack's `unchecked` list) before trusting a tour of it. From the command line:
+A game with no pack: type its name beside **Learn** and press it. The AI reads the game's notes and folders and drafts
+a pack, marking every line it had to guess; the draft shows in the Game list. Check the marked lines (the pack's
+`unchecked` list) before trusting a run of it. From the command line:
 `python runner/run.py --learn "<game>" [--notes <folder>] [--connector uevr|reframework|game-bridge|fnv]`.
+
+### With no AI: you at the controls
+
+Nothing to sign in to and no tokens spent. The **Standalone** download has only this way; the AI-assisted download
+has it too (pick **No AI (you at the controls)** in the AI list).
+
+1. Open **PCVR Performance Optimizer**, pick the **Game**, **No AI**, the **Target** and the **Headset** (as above),
+   and press **Start**. The window stays on top. Its top line is the one step to do now; the line under it says about
+   how many times you will start the game.
+2. **"Start the game and go where you want it tuned."** Press **Start the game (pretend headset)** (or start it your
+   own way), load your save, and go to the place you want tuned: anywhere you like, the heavier the better (a big view,
+   a busy room). Press **DONE**. DONE counts only once you are really playing: not on the title screen, a menu, a
+   dialog or a loading screen.
+3. **"Stand still and don't touch anything: measuring, 30 s."** Face the same way each time you come back.
+4. **"Close the game. Press CLOSED when it is closed."** Close the game the usual way. CLOSED counts only once the game
+   has really gone (its icon off the taskbar, nothing of it left running). The app changes one setting in the game's
+   own settings file while the game is closed, and you start again from step 2, at the same place.
+5. **"Keep playing: go back to where you tuned it."** Some steps need no restart: just press DONE again there.
+6. At the end the small window pops up. **Stop** ends a run at any point and leaves your game running; with the game
+   closed, **Undo** puts every file back.
+
+The app never presses anything in your game and never touches your saves.
+
+### What it changes, and how it checks
+
+It lowers what you will notice least first (Resident Evil Village: shadows, mesh quality, texture filtering and the
+like before the headset picture size), and only goes further when that is not enough. It keeps going until the frame
+rate holds; a setting that seemed not to help gets one more try before it gives up. When the picture size goes down,
+the game's sharpening stays on. Where the game has a small reader for it (Resident Evil Village, through REFramework),
+it checks after every start that the game really uses each changed setting: a file can say one thing while the game
+uses another (Village's VR mod switches anti-aliasing and volumetric lighting off whatever the menu says), and a
+setting the game did not take is put back and left alone. The reader goes into the game for the run and comes out at
+the end.
+
+### The result
+
+A small window: **ALL DONE!**, the frame rate at the start and at the end, every setting it changed (from what to
+what), and the gains in two groups, **biggest contributors** and **small gains**. The whole story (each change and its
+numbers, the game's rules, what was measured with) is in the main window and in `result.txt` in the game's folder under
+`%LOCALAPPDATA%\TheOptimizer`. Every run also leaves a **tour card** there (`tours`; with
+[Lanes](https://github.com/TefMeister/lanes-plugin) its Gold Digger shelves it, so costs are learned across games).
+**Undo** puts every file it changed back as it was.
+
+**Share... (optional):** after a run, it shows you the whole report (your login, home folder, PC name and e-mail
+addresses are taken out) and opens it as a ready-filled GitHub issue: you send it yourself. It helps tune the packs.
 
 ## Windows says "Unknown Publisher"
 
@@ -168,7 +207,9 @@ please open an issue to say how it went.
 
 - **Resident Evil Village** (REFramework's VR), 2026-12-12, pretend headset set to a Quest 3: a whole tour with the AI
   and one with no AI, the same verdict (the processor is the limit at the typewriter house), and Stop tested mid-run.
-  Notes: `docs/tours/resident-evil-village.md`.
+  2026-12-14, no AI, pretend headset as a Pimax Dream Air (3840 x 3552 per eye), target 72, the game's own settings
+  added: two runs at two places, each from about 63-65 to 84-90 frames a second; the headset picture size (100% to 80%)
+  was by far the biggest gain, shadows and mesh quality small ones. Notes: `docs/tours/resident-evil-village.md`.
 - **Silent Hill 2** (the remake, in UEVR): the first real runs, with the pretend headset and then a real one. Two town
   spots went from about 67 to an average of 72 frames a second after four changes; the processor turned out to be the
   ceiling there.

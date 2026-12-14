@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
 from engine import guide as GD  # noqa: E402
+from engine import seen as SE  # noqa: E402
 from engine import spots as SP  # noqa: E402
 from engine import tour as T  # noqa: E402
 from engine import settings as C  # noqa: E402
@@ -36,6 +37,7 @@ from toolbox import tools  # noqa: E402
 MAX_STEPS = 600                 # a tour that has not ended after this many steps stops (it never loops for ever)
 START = "Start the game and go to {place}. Press DONE when you are standing there."
 START_ANY = "Start the game and go where you want it tuned. Press DONE when you are standing there."
+STAY = "Keep playing: go back to where you tuned it (or stay there). Press DONE when you are standing there."
 CLOSE = "Close the game. Press CLOSED when it is closed."
 SETTLE = "Stand still and don't touch anything: letting the frame rate settle."
 MEASURE = "Stand still and don't touch anything: measuring, {s:.0f} s."
@@ -65,6 +67,7 @@ class Guided:
         self.frozen_after = time.time()     # a Frozen / crashed press later than this is not handled yet
         self.overs = 0                      # start-overs so far
         self.closing_frozen = False
+        self.reader_late = False            # the game was already running when the reader went in
 
     def log(self, text):
         self.logf.write(text + "\n")
@@ -142,19 +145,36 @@ class Guided:
 
     def ask_closed(self):
         if not self.box._running():
+            self.reader_late = False
             return True
-        return self.prompt(CLOSE, ["CLOSED"], lambda b: GD.closed(self.box.exe)) is not None
+        ok = self.prompt(CLOSE, ["CLOSED"], lambda b: GD.closed(self.box.exe)) is not None
+        if ok:
+            self.reader_late = False        # the next start loads the reader
+        return ok
 
     def ask_started(self):
         """True = standing at the place; 'skip' = skip it; None = stopped."""
         tour = T.load(self.game)
         place = (SP.get(self.game, tour.get("at")) or {}).get("label") if tour.get("at") else None
         line = START.format(place=place) if place and place != HERE_LABEL else START_ANY
+        if self.box._running():             # F-424: the game is still up (no restart needed): never "start the game"
+            line = STAY
         b = self.prompt(line, ["DONE", "Skip this place"],
-                        lambda b: None if b == "Skip this place" else GD.frames_fresh(self.box.exe))
+                        lambda b: None if b == "Skip this place" else (GD.frames_fresh(self.box.exe)
+                                                                       or self.not_in_play()))
         if b is None:
             return None
         return "skip" if b == "Skip this place" else True
+
+    def not_in_play(self):
+        """None when the person is in play (or the game has no reader), else why DONE waits (F-420: DONE was taken at
+        the title screen). A game started before the reader went in never loads it: then frames alone decide."""
+        if self.box._running() and self.reader_late:
+            return None
+        if SE.in_play(self.box.pack, self.box.exe) is False:
+            return ("you are not in play yet (title screen, main menu or still loading): load your save, "
+                    "then press DONE where you want it tuned")
+        return None
 
     def say(self, line):
         GD.say(self.game, line)
@@ -184,10 +204,12 @@ class Guided:
         res, _ = self.call("preflight", headset=self.headset)
         if not res.get("ok"):
             return self.end(1, res.get("say", "not ready"))
+        # the person picks the place (Tefa 2026-12-14): named saves and the pack's places are never visited here
+        for old in SP.active(self.game):        # a run that was cut off left its "where you are": one place per run
+            SP.strike(self.game, old["id"])      # (2026-12-14: a leftover made Tefa's run measure one spot twice)
+        self.here = SP.add(self.game, HERE_LABEL, "here", None)
+        self.reader_late = self.box._running()
         res, _ = self.call("spots_find")
-        if not res.get("spots"):                 # no named places: tuned wherever the person stands
-            self.here = SP.add(self.game, HERE_LABEL, "here", None)
-            res, _ = self.call("spots_find")
         if not res.get("spots"):
             return self.end(1, "no place to measure")
         for _ in range(MAX_STEPS):
@@ -283,6 +305,7 @@ def start_game(pack_name, profile=None):
 
 
 def main(argv):
+    os.environ[SP.GUIDED_ENV] = "1"
     if not argv or argv[0].startswith("-"):
         print(__doc__.strip())
         return 2

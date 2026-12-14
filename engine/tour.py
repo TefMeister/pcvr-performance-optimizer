@@ -313,7 +313,7 @@ def _tune(game, tour):
         _enter_final(tour)
         return None
     knobs = [k for k in tour["knobs"] if k["id"] in tour["levels"] and not k.get("report_only")
-             and not GD.never_lever(k) and not MT.is_method(k)]
+             and not GD.never_lever(k) and not MT.is_method(k) and k["id"] not in tour.get("not_taken", [])]
     live = [k for k in knobs if K.live_ok(k)]
     rest = [k for k in knobs if not K.live_ok(k)]
     v = tour["tune_verdict"]
@@ -323,6 +323,19 @@ def _tune(game, tour):
     k, to, how = D.choose(live, tour["levels"], tour["ceilings"], v) if live else (None, "", "locked")
     if k is None and rest:
         k, to, how = D.choose(rest, tour["levels"], tour["ceilings"], v)
+    if k is None and v and v.get("result") == "fails":
+        # OPT-080 (Tefa 2026-12-12: "keep turning things down until a steady chosen frame rate is achieved"): a setting
+        # dropped after one lowering that seemed to buy nothing (OPT-059: one noisy reading) gets one more try before
+        # the tour gives up
+        guarded = {g["knob"] for g in tour.get("guarded", [])}         # made motion stepped: never again
+        again = [kid for kid in tour.get("no_help", []) if kid not in tour.get("second_try", [])
+                 and kid not in guarded and any(x["id"] == kid for x in knobs)]
+        if again:
+            tour.setdefault("second_try", []).extend(again)
+            tour["no_help"] = [kid for kid in tour["no_help"] if kid not in again]
+            tour["changes"].append({"note": "nothing else left to lower: one more try for "
+                                            + ", ".join(x["label"] for x in knobs if x["id"] in again)})
+            return _tune(game, tour)
     if k is None:
         tour["changes"].append({"note": f"{how}: {to}"})
         _enter_final(tour)
@@ -639,6 +652,30 @@ def cost(game, with_ms, without_ms):
     if tour["phase"] == "cost":
         tour["phase"] = "tuning"
     save(game, tour)
+
+
+def not_taken(game, rows):
+    """rows: [(knob, the step it was set to, the value the running game really uses)] (engine/seen.py). Each such
+    setting is put back to where it started (written with the game closed, at the end) and never tuned again: the
+    game did not take it, so lowering it buys nothing (Tefa 2026-12-14: the file can say one thing, the game another).
+    Returns plain lines."""
+    tour = load(game)
+    lines = []
+    for k, step, val in rows:
+        kid = k["id"]
+        if kid in tour.setdefault("not_taken", []):
+            continue
+        tour["not_taken"].append(kid)
+        if tour["start"].get(kid) is not None:
+            tour["levels"][kid] = tour["start"][kid]
+        if (tour.get("pending") or {}).get("knob") == kid:
+            tour["pending"] = None
+        line = (f"{k['label']}: set to {K.shown(k, step)} in the file, but the game really uses {val}: "
+                "put back and not tuned again")
+        tour["changes"].append({"note": line})
+        lines.append(line)
+    save(game, tour)
+    return lines
 
 
 def stop(game, why):

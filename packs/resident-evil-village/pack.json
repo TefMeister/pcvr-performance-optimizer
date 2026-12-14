@@ -143,7 +143,7 @@
   "say": "the game's main window (its title starts 'Resident Evil Village'; never the pretend headset's preview) is asked to close (its close button): gone in about 2 s, the process about 12 s later. A run that hangs cannot be quit by its own close: it is reported, never killed"
  },
  "settings": {
-  "label": "Village in REFramework's VR: the headset picture size",
+  "label": "Village in REFramework's VR: the headset picture size and the game's own Graphics menu",
   "knobs": [
    {
     "id": "xr_scale",
@@ -172,6 +172,259 @@
     "restart": true,
     "keep": "{exe_dir}\\re2_fw_config.txt",
     "note": "REFramework writes this file when the game closes: it is changed only with the game closed"
+   },
+   {
+    "id": "vrs",
+    "label": "Variable Rate Shading",
+    "kind": "ini",
+    "file": "{exe_dir}\\config.ini",
+    "section": "[RenderConfig]",
+    "key": "VRSSetting",
+    "steps": [
+     "Performance",
+     "Balanced",
+     "Off"
+    ],
+    "map": {
+     "Performance": "Performance",
+     "Balanced": "Balanced",
+     "Off": "Off"
+    },
+    "default": 2,
+    "floor": 0,
+    "shows": 3,
+    "cost": 2,
+    "restart": true,
+    "keep": "{exe_dir}\\config.ini",
+    "seen": {
+     "key": "VRSSetting"
+    },
+    "note": "the game's own Graphics menu; written to config.ini with the game closed, read at its next start"
+   },
+   {
+    "id": "shadows",
+    "label": "Shadow Quality",
+    "kind": "ini",
+    "file": "{exe_dir}\\config.ini",
+    "section": "[RenderConfig]",
+    "key": "ShadowQuality",
+    "steps": [
+     "LOW",
+     "STANDARD",
+     "HIGH",
+     "HIGHEST"
+    ],
+    "map": {
+     "LOW": "Low",
+     "STANDARD": "Mid",
+     "HIGH": "High",
+     "HIGHEST": "Max"
+    },
+    "default": 3,
+    "floor": 0,
+    "shows": 2,
+    "cost": 3,
+    "restart": true,
+    "keep": "{exe_dir}\\config.ini",
+    "seen": {
+     "key": "ShadowQuality"
+    },
+    "note": "the game's own Graphics menu; written to config.ini with the game closed, read at its next start; also lightens the processor (fewer shadow and mesh draws), so it is tried when the processor is the limit",
+    "cpu": true
+   },
+   {
+    "id": "contact_shadows",
+    "label": "Contact Shadows",
+    "kind": "ini",
+    "file": "{exe_dir}\\config.ini",
+    "section": "[RenderConfig]",
+    "key": "ContactShadowSetting",
+    "steps": [
+     "OFF",
+     "ON"
+    ],
+    "map": {
+     "OFF": "Off",
+     "ON": "On"
+    },
+    "default": 1,
+    "floor": 0,
+    "shows": 1,
+    "cost": 1,
+    "restart": true,
+    "keep": "{exe_dir}\\config.ini",
+    "seen": {
+     "key": "ContactShadowSetting",
+     "as": {
+      "ON": [
+       "ON",
+       "CUSTOM"
+      ],
+      "OFF": [
+       "OFF"
+      ]
+     }
+    },
+    "note": "the game's own Graphics menu; written to config.ini with the game closed, read at its next start"
+   },
+   {
+    "id": "ao",
+    "label": "Ambient Occlusion",
+    "kind": "ini",
+    "file": "{exe_dir}\\config.ini",
+    "section": "[RenderConfig]",
+    "key": "AOSetting",
+    "steps": [
+     "LOWEST",
+     "HIGH"
+    ],
+    "map": {
+     "LOWEST": "lowest (the game's default file value; its menu name not seen)",
+     "HIGH": "FidelityFX CACAO"
+    },
+    "default": 1,
+    "floor": 0,
+    "shows": 2,
+    "cost": 2,
+    "restart": true,
+    "keep": "{exe_dir}\\config.ini",
+    "seen": {
+     "key": "AOSetting"
+    },
+    "note": "the game's own Graphics menu; written to config.ini with the game closed, read at its next start"
+   },
+   {
+    "id": "ssr",
+    "label": "Screen Space Reflections",
+    "kind": "ini",
+    "file": "{exe_dir}\\config.ini",
+    "section": "[RenderConfig]",
+    "key": "SSRSetting",
+    "steps": [
+     "false",
+     "true"
+    ],
+    "map": {
+     "false": "Off",
+     "true": "On"
+    },
+    "default": 1,
+    "floor": 0,
+    "shows": 2,
+    "cost": 2,
+    "restart": true,
+    "keep": "{exe_dir}\\config.ini",
+    "seen": {
+     "key": "SSRSetting",
+     "as": {
+      "true": [
+       "ON",
+       "CUSTOM",
+       "True"
+      ],
+      "false": [
+       "OFF",
+       "False"
+      ]
+     }
+    },
+    "note": "the game's own Graphics menu; written to config.ini with the game closed, read at its next start"
+   },
+   {
+    "id": "ssss",
+    "label": "Subsurface Scattering",
+    "kind": "ini",
+    "file": "{exe_dir}\\config.ini",
+    "section": "[RenderConfig]",
+    "key": "SSSSSetting",
+    "steps": [
+     "OFF",
+     "ON"
+    ],
+    "map": {
+     "OFF": "Off",
+     "ON": "On"
+    },
+    "default": 1,
+    "floor": 0,
+    "shows": 1,
+    "cost": 1,
+    "restart": true,
+    "keep": "{exe_dir}\\config.ini",
+    "seen": {
+     "key": "SSSSSetting",
+     "as": {
+      "ON": [
+       "ON",
+       "CUSTOM"
+      ],
+      "OFF": [
+       "OFF"
+      ]
+     }
+    },
+    "note": "the game's own Graphics menu; written to config.ini with the game closed, read at its next start"
+   },
+   {
+    "id": "mesh",
+    "label": "Mesh Quality",
+    "kind": "ini",
+    "file": "{exe_dir}\\config.ini",
+    "section": "[RenderConfig]",
+    "key": "MeshQuality",
+    "steps": [
+     "LOW",
+     "STANDARD",
+     "HIGH",
+     "HIGHEST"
+    ],
+    "map": {
+     "LOW": "Low",
+     "STANDARD": "Mid",
+     "HIGH": "High",
+     "HIGHEST": "Max"
+    },
+    "default": 3,
+    "floor": 0,
+    "shows": 2,
+    "cost": 1,
+    "restart": true,
+    "keep": "{exe_dir}\\config.ini",
+    "seen": {
+     "key": "MeshQuality"
+    },
+    "note": "the game's own Graphics menu; written to config.ini with the game closed, read at its next start; also lightens the processor (fewer shadow and mesh draws), so it is tried when the processor is the limit",
+    "cpu": true
+   },
+   {
+    "id": "filter",
+    "label": "Texture Filter Quality",
+    "kind": "ini",
+    "file": "{exe_dir}\\config.ini",
+    "section": "[RenderConfig]",
+    "key": "SamplerQuality",
+    "steps": [
+     "Trilinear",
+     "Anisotropic4",
+     "Anisotropic8",
+     "Anisotropic16"
+    ],
+    "map": {
+     "Trilinear": "Low (Trilinear)",
+     "Anisotropic4": "ANISO x4",
+     "Anisotropic8": "ANISO x8",
+     "Anisotropic16": "High (ANISO x16)"
+    },
+    "default": 3,
+    "floor": 0,
+    "shows": 1,
+    "cost": 1,
+    "restart": true,
+    "keep": "{exe_dir}\\config.ini",
+    "seen": {
+     "key": "SamplerQuality"
+    },
+    "note": "the game's own Graphics menu; written to config.ini with the game closed, read at its next start"
    }
   ]
  },
@@ -318,14 +571,17 @@
   "No screen effects in VR: REFramework's lens distortion, lens flares and motion blur switches stay as they are",
   "Both eyes drawn every frame: Alternate Frame Rendering stays off (it puts the eyes a frame apart)",
   "Hand smoothing for guns only, never melee",
-  "The music stays muted (Tefa's rule for every game)"
+  "The music stays muted (Tefa's rule for every game)",
+  "Anti-aliasing and Volumetric Lighting are never tuned: the VR mod switches both off while the game runs, whatever the menu says (measured 2026-12-14)",
+  "FidelityFX CAS sharpening stays on (it sharpens a lowered picture size); ray tracing stays off"
  ],
  "unchecked": [
-  "named saves: the library starts empty; keep at least one save under a name before a tour (no save of Tefa's is used unnamed)",
   "crash_signs: '[critical]' is a guess at REFramework's crash line",
   "the save swap writes in Steam's cloud-synced save folder: the saves put back get the time of now so Steam keeps them; not yet seen through a Steam start",
   "picture: 2112 x 2304 per eye is Virtual Desktop's recommended size on this PC (2026-12-11), not measured for this game",
-  "to_play: the presses and waits are the project's robot_boot_slot.sh (2026-12-05 to 12-11), not yet walked by this app"
+  "to_play: the presses and waits are the project's robot_boot_slot.sh (2026-12-05 to 12-11), not yet walked by this app",
+  "the menu names of Ambient Occlusion's other choices, and which config.ini value each is (only 'FidelityFX CACAO' = HIGH is seen); Shadow / Mesh 'Low / Mid / High' and the texture filter names are guesses beside the seen 'Max' and 'High (ANISO x16)'",
+  "the shows / cost order of the game's own settings is a first guess, not yet measured in VR"
  ],
  "log": "{exe_dir}\\re2_framework_log.txt",
  "hands": {
@@ -342,5 +598,10 @@
     ]
    }
   ]
+ },
+ "seen": {
+  "reader": "optimizer_live.lua",
+  "install_to": "{exe_dir}\\reframework\\autorun\\optimizer_live.lua",
+  "file": "{exe_dir}\\reframework\\data\\optimizer\\live.json"
  }
 }

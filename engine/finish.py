@@ -5,6 +5,7 @@ Apply runs only with the game closed: a running game can write its own settings 
 Hill 2 does). A setting that lives only while the game runs (keep: null) is never counted as applied: the result says
 it holds only while it is re-applied.
 """
+import json
 import os
 import time
 
@@ -33,7 +34,7 @@ def needs_write(game):
         i = tour["levels"].get(k["id"])
         if i is None or k.get("report_only") or k.get("kind") == "launch_choice" or k.get("keep") is None:
             continue
-        if i != tour["start"].get(k["id"]):
+        if i != tour["start"].get(k["id"]) or k["id"] in tour.get("not_taken", []):
             return True
     return False
 
@@ -60,6 +61,10 @@ def apply(game):
         if k.get("keep") is None:
             lines.append(f"{k['label']}: {_value(k, i)} holds only while you re-apply it (the game forgets it at its "
                          f"next start)")
+            continue
+        if k["id"] in tour.get("not_taken", []):          # the file was changed, the game did not take it: back
+            K.set_value(_kept(k), val, {"exe": tour["exe"]}, game)
+            lines.append(f"{k['label']}: {_value(k, i)} (put back: the game did not take the change)")
             continue
         if i == tour["start"].get(k["id"]):
             lines.append(f"{k['label']}: {_value(k, i)} (unchanged)")
@@ -173,6 +178,9 @@ def result(game):
     os.makedirs(C.game_dir(game), exist_ok=True)
     with open(os.path.join(C.game_dir(game), "result.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
+    if tour["phase"] in ("done", "stopped"):
+        with open(os.path.join(C.game_dir(game), "end.json"), "w", encoding="utf-8") as f:
+            json.dump(end_summary(tour), f, indent=1)
     if tour["phase"] in ("done", "stopped") and not tour.get("shelved"):       # OPT-009: once per tour
         from engine import shelve as SH
         tour["shelved"] = SH.shelve(game, tour)
@@ -185,6 +193,50 @@ def result(game):
     elif tour.get("shelved"):
         lines.append("  " + tour["shelved"])
     return lines
+
+
+BIG_GAIN_FPS = 2.0            # a change worth at least this many frames a second ...
+BIG_GAIN_SHARE = 0.25         # ... and at least this share of all the gains is a "biggest contributor"
+
+
+def end_summary(tour):
+    """The little end window (Tefa 2026-12-14: "a clear and simple window that pops up in the end with just the
+    settings that were changed and from what to what ... the beginning framerate and final fps, and tells the user
+    plainly in 2 categories what are the biggest contributors and what are small gains")."""
+    knobs = {k["id"]: k for k in tour["knobs"]}
+    changed = []
+    for k in tour["knobs"]:
+        i, s = tour["levels"].get(k["id"]), tour["start"].get(k["id"])
+        if i is not None and s is not None and i != s and not k.get("report_only"):
+            changed.append({"label": k["label"], "from": _value(k, s), "to": _value(k, i)})
+    sid = tour.get("tuning_spot") or next((x for x, e in tour["spots"].items() if e.get("first")), None)
+    e = tour["spots"].get(sid) or {}
+    first = (e.get("first") or {}).get("summary") or {}
+    last = (e.get("last") or {}).get("summary") or {}
+    gains = {}
+    ch = tour.get("changes") or []
+    for n, c in enumerate(ch):
+        if c.get("dir") not in ("lower", "raise") or not c.get("after") or not c.get("before"):
+            continue
+        res = str(c.get("result") or "")
+        if "taken back" in res or "refused" in res:
+            continue
+        if any(d.get("knob") == c["knob"] and d.get("dir") == "back" and d.get("from") == c["to"] for d in ch[n + 1:]):
+            continue
+        b, a = c["before"].get("fps"), c["after"].get("fps")
+        if b is None or a is None:
+            continue
+        gains[c["knob"]] = gains.get(c["knob"], 0.0) + (a - b)
+    total = sum(g for g in gains.values() if g > 0)
+    big, small = [], []
+    for kid, g in sorted(gains.items(), key=lambda x: -x[1]):
+        line = f"{knobs[kid]['label']}: {g:+.1f} frames a second"
+        (big if g >= BIG_GAIN_FPS and g >= BIG_GAIN_SHARE * total else small).append(line)
+    return {"stamp": tour.get("stamp"), "phase": tour["phase"], "target": tour["target"],
+            "start_fps": first.get("fps"), "start_low1": first.get("low1_fps"),
+            "final_fps": last.get("fps"), "final_low1": last.get("low1_fps"),
+            "changed": changed, "big": big, "small": small,
+            "why": tour.get("stop_why") or next((c["note"] for c in reversed(ch) if c.get("note")), "")}
 
 
 def _nums(s):

@@ -295,6 +295,11 @@ def stop_guided(pack_name):
         for line in F.undo(pack["name"]):
             print(line)
         print("stopped, every file put back")
+    try:                       # 2026-12-14: the window read the old progress ("visiting") and kept Start grey
+        from toolbox import tools
+        tools.write_progress(tools.Box(pack["name"]), last="stopped")
+    except (SystemExit, OSError, ValueError):
+        pass
     return 0
 
 

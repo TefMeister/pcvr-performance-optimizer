@@ -1,0 +1,193 @@
+{
+    "choices": {
+        "AOSetting": [
+            "LOWEST",
+            "LOW",
+            "STANDARD",
+            "HIGH",
+            "HIGHEST",
+            "NONE"
+        ],
+        "AnitiAliasingSetting": [
+            "FXAA",
+            "TAA",
+            "FXAA_TAA",
+            "SMAA",
+            "NONE"
+        ],
+        "AntiAliasing": [
+            "FXAA",
+            "TAA",
+            "FXAA_TAA",
+            "SMAA",
+            "NONE"
+        ],
+        "ColorSpace": [
+            "AUTO",
+            "SRGB",
+            "HDTV",
+            "HDR10"
+        ],
+        "ContactShadowSetting": [
+            "OFF",
+            "ON",
+            "CUSTOM"
+        ],
+        "DownsamplerSetting": [
+            "Default",
+            "FidelityFXSPD"
+        ],
+        "FramerateSetting": [
+            "FIXING30",
+            "FIXING60",
+            "VARIABLE"
+        ],
+        "MeshQuality": [
+            "LOWEST",
+            "LOW",
+            "STANDARD",
+            "HIGH",
+            "HIGHEST",
+            "NONE"
+        ],
+        "RayTracingAOSetting": [
+            "OFF",
+            "ON",
+            "CUSTOM"
+        ],
+        "RayTracingQuality": [
+            "LOWEST",
+            "LOW",
+            "STANDARD",
+            "HIGH",
+            "HIGHEST",
+            "NONE"
+        ],
+        "RayTracingSpecularRoughnessThresholdQuality": [
+            "LOWEST",
+            "LOW",
+            "STANDARD",
+            "HIGH",
+            "HIGHEST",
+            "NONE"
+        ],
+        "SSRSetting": [
+            "OFF",
+            "ON",
+            "CUSTOM"
+        ],
+        "SSSSSetting": [
+            "OFF",
+            "ON",
+            "CUSTOM"
+        ],
+        "SamplerQuality": [
+            "Bilinear",
+            "Trilinear",
+            "Anisotropic2",
+            "Anisotropic4",
+            "Anisotropic8",
+            "Anisotropic16"
+        ],
+        "SecondarySamplerQuality": [
+            "Bilinear",
+            "Trilinear",
+            "Anisotropic2",
+            "Anisotropic4",
+            "Anisotropic8",
+            "Anisotropic16"
+        ],
+        "ShadowQuality": [
+            "LOWEST",
+            "LOW",
+            "STANDARD",
+            "HIGH",
+            "HIGHEST",
+            "NONE"
+        ],
+        "SharpnessSetting": [
+            "Custom",
+            "Default",
+            "FidelityFXCAS"
+        ],
+        "TextureQuality": [
+            "LOWEST",
+            "LOW",
+            "STANDARD",
+            "HIGH",
+            "HIGHEST",
+            "NONE"
+        ],
+        "TransparentBufferQuality": [
+            "LOWEST",
+            "LOW",
+            "STANDARD",
+            "HIGH",
+            "HIGHEST",
+            "NONE"
+        ],
+        "UpscaleType": [
+            "None",
+            "UltraQuality",
+            "Quality",
+            "Balanced",
+            "Performance"
+        ],
+        "VRSSetting": [
+            "Off",
+            "Balanced",
+            "Performance"
+        ],
+        "WindowMode": [
+            "Normal",
+            "FullScreen",
+            "Borderless"
+        ]
+    },
+    "in_play": true,
+    "n": 71,
+    "render": {
+        "AOSetting": "HIGH",
+        "AnitiAliasingSetting": "NONE",
+        "AntiAliasing": "NONE",
+        "BloomEnable": false,
+        "ChromaticAberration": true,
+        "ColorSpace": "SRGB",
+        "ContactShadowSetting": "CUSTOM",
+        "DepthOfFiledEnable": false,
+        "DownsamplerSetting": "FidelityFXSPD",
+        "DynamicShadowEnable": true,
+        "EffectVolume": 1.0,
+        "FilmGrainEnable": true,
+        "Fov": 40.0,
+        "FovHackEnable": false,
+        "FramerateSetting": "VARIABLE",
+        "FullScreenDisplayMode": 295,
+        "FullScreenMode": false,
+        "GodRayEnable": true,
+        "ImageQualityRate": 1.0,
+        "LensFlareEnable": false,
+        "MeshQuality": "HIGHEST",
+        "MotionBlurEnable": false,
+        "PerPrimitiveVRSEnable": false,
+        "RayTracingAOSetting": "OFF",
+        "RayTracingQuality": "LOW",
+        "RayTracingSpecularRoughnessThresholdQuality": "LOW",
+        "RenderConfigEnable": false,
+        "SSRSetting": "CUSTOM",
+        "SSSSSetting": "ON",
+        "SamplerQuality": "Anisotropic16",
+        "SecondarySamplerQuality": "Anisotropic4",
+        "ShadowCacheEnable": true,
+        "ShadowQuality": "HIGHEST",
+        "SharpnessSetting": "FidelityFXCAS",
+        "StreamingTextureLoadLevelBias": 0,
+        "TextureQuality": "HIGHEST",
+        "TransparentBufferQuality": "NONE",
+        "UpscaleType": "None",
+        "VRSSetting": "Off",
+        "VSync": false,
+        "WindowMode": "Normal"
+    },
+    "t": 143.563
+}

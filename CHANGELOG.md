@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.1.26, 2026-12-14: Village's own Graphics settings, the game checked, you pick the spot, the end window
+
+Tefa's first two runs of the day on Resident Evil Village (pretend headset, as a Quest 3 and as a Pimax Dream Air).
+- **The game's own settings** (OPT-079): Variable Rate Shading, Shadow Quality, Contact Shadows, Ambient Occlusion,
+  Screen Space Reflections, Subsurface Scattering, Mesh Quality and Texture Filter Quality, written to config.ini with
+  the game closed, beside the headset picture size. Anti-aliasing and Volumetric Lighting are left alone: the VR mod
+  switches both off while the game runs, whatever the menu says (measured with the reader below).
+- **What the game really uses** (Tefa: "sometimes when files are changed, in game settings still show what was there
+  before"): a small reader goes into the game for the run (REFramework, `packs/resident-evil-village/optimizer_live.lua`)
+  and comes out at the end. After every start each changed setting is checked against the game's own value; one the
+  game did not take is put back and never tuned again (`engine/seen.py`).
+- **DONE only in play** (F-420): the same reader tells play from the title screen, the main menu, a dialog and loading.
+- **You pick the spot** (Tefa: "player has to decide where to tune the game and can do it in the intro of the game if
+  they want to holding Rose"): guided runs never send you to a named place; a spot left over by a cut-off run is struck
+  (it made one run measure the same spot twice).
+- **Keeps going until it holds** (OPT-080): a setting dropped after one lowering that seemed to buy nothing gets one
+  more try before the run gives up (never one the stepping guard refused). Shadows and mesh quality count as lightening
+  the processor too.
+- **CLOSED means closed** (Tefa: "make sure the game has actually stopped and the icon has dissapeared from the task
+  bar"): the game's program, anything else from its folder, and still gone two seconds later.
+- **The pretend headset's keys stay in its own window** (Tefa: "i'm clipping through everything"): W A S D typed into
+  the game no longer walk the pretend head through walls.
+- **The end window** (Tefa: "a clear and simple window that pops up in the end"): ALL DONE!, the frame rate at the start
+  and the end, every setting changed (from -> to), the biggest contributors and the small gains.
+- **No overshooting the target** (Tefa: "it did tune it to 90 fps, not the target 72"): a run held every frame at 90%
+  picture size but its slowest 1% read 69.5 against the 69.8 asked, so it went on to 80% and sat at 90 a second. The
+  slowest 1% now has to reach 95% of the target (was 97%), and a run well over the target with its slowest frames at
+  the target or above counts as having room even with a busy card (the pretend headset lets a game run on past the
+  target, so a busy card there is not a full one).
+- The step says "Keep playing" when the game is already running (F-424); the bottom line follows the run's end (F-451);
+  after Stop the window no longer thinks a run is going.
+
 ## 0.1.25, 2026-12-12: the held hands no longer take the keyboard away
 
 - With the pretend hands held forward, Resident Evil Village showed gamepad prompts and Enter did not always register

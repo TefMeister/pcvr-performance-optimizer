@@ -14,7 +14,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class Program {
-    public const string Version = "0.1.25";
+    public const string Version = "0.1.26";
     public static string TestDir;
 
     [STAThread]
@@ -497,6 +497,14 @@ class OptimizerUi : Form {
         }
         string res = game == null ? "" : ReadResult(game);
         if (result.Text != res) result.Text = res;
+        if (game != null && !active && p != null) {
+            string ph = Json.Str(Get(p, "phase"));
+            if (ph == "done" || ph == "stopped") {
+                // F-451: the bottom line still said "pressed DONE: checking ..." after the run had ended
+                if (lastAction.StartsWith("pressed ")) SetStatus(ph == "done" ? "All done: the changes are in the little window, the whole story above" : "stopped");
+                if (!endOpen) BeginInvoke((Action)(() => ShowEnd(game)));
+            }
+        }
         bool idle = busy == null;
         int gi = games.SelectedIndex;
         bool runnable = !NoAi() || (gi >= 0 && gi < packNoAi.Count && packNoAi[gi]);
@@ -531,7 +539,7 @@ class OptimizerUi : Form {
             case "tuning": return "tuning at the worst spot";
             case "final": return "final lap" + (round > 1 ? " (round " + round + ")" : "");
             case "applying": return "writing the settings";
-            case "done": return "done";
+            case "done": return "ALL DONE!";
             case "stopped": return "stopped";
             case "undone": return "everything put back";
             default: return phase;
@@ -546,6 +554,61 @@ class OptimizerUi : Form {
             case "look": return "looking around and measuring";
             default: return step;
         }
+    }
+
+    bool endOpen;
+
+    // The end window (Tefa 2026-12-14: "a clear and simple window that pops up in the end with just the settings that
+    // were changed and from what to what ... the beginning framerate and final fps, and tells the user plainly in 2
+    // categories what are the biggest contributors and what are small gains"). Shown once per run (end.seen).
+    void ShowEnd(string game) {
+        if (endOpen) return;
+        string dir = Path.Combine(Program.BaseDir(), game);
+        Dictionary<string, object> e;
+        try { e = Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(dir, "end.json")))); } catch (Exception) { return; }
+        if (e == null) return;
+        string stamp = Json.Str(Get(e, "stamp")), seenFile = Path.Combine(dir, "end.seen");
+        try { if (File.Exists(seenFile) && File.ReadAllText(seenFile).Trim() == stamp) return; } catch (Exception) { }
+        try { File.WriteAllText(seenFile, stamp); } catch (Exception) { }
+        endOpen = true;
+        var sb = new StringBuilder();
+        double f0 = Json.Num(Get(e, "start_fps"), -1), f1 = Json.Num(Get(e, "final_fps"), -1);
+        double l0 = Json.Num(Get(e, "start_low1"), -1), l1 = Json.Num(Get(e, "final_low1"), -1);
+        double tgt = Json.Num(Get(e, "target"), 0);
+        sb.Append("FRAME RATE (target " + tgt + " a second)\r\n");
+        sb.Append("  at the start:  " + (f0 >= 0 ? f0 + " a second" : "not measured") + (l0 >= 0 ? "   (slowest 1%: " + l0 + ")" : "") + "\r\n");
+        sb.Append("  at the end:    " + (f1 >= 0 ? f1 + " a second" : "not measured") + (l1 >= 0 ? "   (slowest 1%: " + l1 + ")" : "") + "\r\n\r\n");
+        var changed = Json.Arr(Get(e, "changed")) ?? new List<object>();
+        sb.Append("SETTINGS CHANGED (from -> to)\r\n");
+        if (changed.Count == 0) sb.Append("  none: every setting is as it was\r\n");
+        foreach (var c in changed) {
+            var d = Json.Obj(c);
+            sb.Append("  " + Json.Str(Get(d, "label")) + ":  " + Json.Str(Get(d, "from")) + "  ->  " + Json.Str(Get(d, "to")) + "\r\n");
+        }
+        sb.Append("\r\nBIGGEST CONTRIBUTORS\r\n");
+        var big = Json.Arr(Get(e, "big")) ?? new List<object>();
+        if (big.Count == 0) sb.Append("  none\r\n");
+        foreach (var b in big) sb.Append("  " + Json.Str(b) + "\r\n");
+        sb.Append("\r\nSMALL GAINS\r\n");
+        var small = Json.Arr(Get(e, "small")) ?? new List<object>();
+        if (small.Count == 0) sb.Append("  none\r\n");
+        foreach (var b in small) sb.Append("  " + Json.Str(b) + "\r\n");
+        string why = Json.Str(Get(e, "why"));
+        if (why.Length > 0) sb.Append("\r\nWHY IT STOPPED THERE\r\n  " + why + "\r\n");
+        bool done = Json.Str(Get(e, "phase")) == "done";
+        var f = new Form { Text = done ? "ALL DONE!" : "Stopped", ClientSize = new Size(760, 520), BackColor = Back, ForeColor = Text1,
+                           Font = Font, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, TopMost = true };
+        var head = new Label { Text = done ? "ALL DONE!" : "Stopped", Bounds = new Rectangle(14, 8, 730, 40),
+                               Font = new Font(Font.FontFamily, 18f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 196, 232) };
+        var box = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Text = sb.ToString(),
+                                Bounds = new Rectangle(14, 54, 730, 410), BackColor = Color.FromArgb(20, 22, 30), ForeColor = Text1,
+                                Font = new Font("Consolas", 10f), BorderStyle = BorderStyle.FixedSingle };
+        var ok = new Button { Text = "OK", Bounds = new Rectangle(14, 474, 120, 34), DialogResult = DialogResult.OK,
+                              FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(40, 90, 130), ForeColor = Color.White };
+        f.Controls.AddRange(new Control[] { head, box, ok });
+        f.AcceptButton = ok; f.CancelButton = ok;
+        if (Program.TestDir != null) { File.WriteAllText(Path.Combine(Program.TestDir, "end_window.txt"), sb.ToString()); endOpen = false; return; }
+        try { f.ShowDialog(this); } finally { endOpen = false; }
     }
 
     static string ReadResult(string game) {

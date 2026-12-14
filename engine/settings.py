@@ -23,7 +23,12 @@ DEFAULT_TARGET_FPS = 72          # Tefa, 2026-11-21: "the graphics never go lowe
 TARGETS_HZ = (72, 80, 90, 100, 120, 144)   # the refresh rates a person can pick (Tefa 2026-12-12: "there has to be
 #                                  option for the refresh rate up to 144"); a tour holds the picked one
 HOLD_MISSED_PCT = 1.0            # a test holds when at most 1 frame in 100 was late ...
-HOLD_LOW_SHARE = 0.97            # ... and the slowest 1% of frames still ran at 97% of the target rate
+HOLD_LOW_SHARE = 0.95            # ... and the slowest 1% of frames still ran at 95% of the target rate (0.97 until
+                                 # 0.1.26: Tefa's Village run 2026-12-14 went on to 90 a second for a target of 72 after
+                                 # 90% picture size held every frame but read 69.5 against 69.8)
+ROOM_FPS_SHARE = 1.15            # holding at 15% over the target with the slowest 1% at the target or above: room, even
+                                 # with the card busy (the pretend headset lets a game run on past the target, so a busy
+                                 # card there is not a full one: the same run sat at 90 with the card 91% busy)
 ROOM_GPU_PCT = 80                # holding with the graphics card under 80% busy: room to make it look better
 GPU_BOUND_PCT = 90               # failing with the card at 90% or more: the card is the limit (else the processor)
 ROOM_WORK_SHARE = 0.75           # no card numbers: the game's own frame work under 75% of a frame counts as room
@@ -222,6 +227,38 @@ def game_running(exe):
     except (OSError, subprocess.SubprocessError):
         return False
     return f'"{name.lower()}"' in out.lower()
+
+
+def folder_processes(folder):
+    """Program names running from inside this folder (the game's crash reporter, a helper it started): a game is only
+    really closed when none is left (Tefa 2026-12-14: "make sure the game has actually stopped and the icon has
+    disappeared from the task bar"). [] in tests and off Windows."""
+    if os.environ.get("OPTIMIZER_FAKE_RUNNING") is not None or os.environ.get("OPTIMIZER_RUNNING_FILE") or os.name != "nt" \
+            or not folder:
+        return []
+    import ctypes
+    from ctypes import wintypes
+    k32, psapi = ctypes.windll.kernel32, ctypes.windll.psapi
+    arr = (wintypes.DWORD * 4096)()
+    got = wintypes.DWORD()
+    if not psapi.EnumProcesses(arr, ctypes.sizeof(arr), ctypes.byref(got)):
+        return []
+    want = os.path.normcase(os.path.abspath(folder)).rstrip("\\") + "\\"
+    names = []
+    for pid in arr[:got.value // ctypes.sizeof(wintypes.DWORD)]:
+        h = k32.OpenProcess(0x1000, False, pid)              # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            continue
+        try:
+            buf = ctypes.create_unicode_buffer(1024)
+            size = wintypes.DWORD(1024)
+            if k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
+                path = os.path.normcase(buf.value)
+                if path.startswith(want):
+                    names.append(os.path.basename(buf.value))
+        finally:
+            k32.CloseHandle(h)
+    return sorted(set(names))
 
 
 def steam_path():

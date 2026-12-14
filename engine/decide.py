@@ -23,7 +23,8 @@ def verdict(summary, gpu):
     load = gpu.get("load_avg") if gpu else None
     if holds:
         if load is not None:
-            room = load < C.ROOM_GPU_PCT
+            room = load < C.ROOM_GPU_PCT or (summary["fps"] >= C.ROOM_FPS_SHARE * summary["target"]
+                                             and summary["low1_fps"] >= summary["target"])
         else:
             room = summary["work_p95_ms"] < C.ROOM_WORK_SHARE * summary["frame_ms"]
         return {"result": "holds", "bound": None, "room": room}

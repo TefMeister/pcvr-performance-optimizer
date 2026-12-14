@@ -129,5 +129,20 @@ def frames_fresh(exe):
     return "the game is not drawing to the headset yet: get into the level with the headset picture showing"
 
 
+CLOSED_SURE_S = 2.0           # gone, and still gone this much later (a closing game can linger a moment)
+
+
 def closed(exe):
-    return None if not C.game_running(exe) else "the game is still running: close it first, then press CLOSED"
+    """None when the game has really gone: its program, anything else running from its folder (crash reporter,
+    helpers), and still gone CLOSED_SURE_S later, so its taskbar icon has gone too (Tefa 2026-12-14)."""
+    if C.game_running(exe):
+        return "the game is still running (its icon is still on the taskbar): close it first, then press CLOSED"
+    left = C.folder_processes(os.path.dirname(exe or ""))
+    if left:
+        return (f"{', '.join(left)} from the game's folder is still running: wait for it to close (or close it), "
+                "then press CLOSED")
+    if os.environ.get("OPTIMIZER_FAKE_RUNNING") is None:
+        time.sleep(CLOSED_SURE_S)
+        if C.game_running(exe) or C.folder_processes(os.path.dirname(exe or "")):
+            return "the game is still closing: wait until its icon has left the taskbar, then press CLOSED"
+    return None

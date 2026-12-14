@@ -18,6 +18,7 @@ from engine import finish as F
 from engine import knobs as K
 from engine import pack as P
 from engine import read as R
+from engine import seen as SE
 from engine import settings as C
 from engine import spots as SP
 from engine import tour as T
@@ -208,9 +209,10 @@ class Box:
         tour = T.begin(self.game, self.pack, build=build, exe=self.exe, headset=self._preflight_headset(),
                        target=self.target, profile=self.profile)
         spots = SP.active(self.game)
+        reader = SE.install(self.pack, self.exe, self.game)      # what the game really uses, checked at each start
         return {"spots": [{"id": s["id"], "label": s["label"]} for s in spots], "target": tour["target"],
                 "say": f"{len(spots)} spot(s) to visit: " + ", ".join(s["label"] for s in spots)
-                       + f"; the target is {tour['target']:g} frames a second"}
+                       + f"; the target is {tour['target']:g} frames a second" + (f"; {reader}" if reader else "")}
 
     def next_step(self):
         return T.next_step(self.game)
@@ -291,7 +293,9 @@ class Box:
             if i is not None and K.live_ok(k) and k.get("keep") is None:
                 ok, _ = K.push_live(k, k["steps"][i], self.exe)
                 sent.append(f"{k['label']} {k['steps'][i]}" + ("" if ok else " (not sent)"))
-        return {"say": "arrived" + (f"; sent again: {', '.join(sent)}" if sent else "") + (f"; {snap}" if snap else "")}
+        taken = T.not_taken(self.game, SE.mismatches(self.pack, self.exe, tour["knobs"], tour["levels"]))
+        return {"say": "arrived" + (f"; sent again: {', '.join(sent)}" if sent else "") + (f"; {snap}" if snap else "")
+                       + (f"; not taken by the game: {'; '.join(taken)}" if taken else ""), "not_taken": taken}
 
     def settle_wait(self):
         tour = T.load(self.game)
@@ -418,6 +422,7 @@ class Box:
         return {"lines": lines, "say": "; ".join(lines)}
 
     def result(self):
+        SE.remove(self.pack, self.exe)
         lines = F.result(self.game)
         return {"lines": lines, "file": os.path.join(C.game_dir(self.game), "result.txt"),
                 "say": "the result is written"}
@@ -432,6 +437,7 @@ class Box:
             said.append(back)
         if not self._running():
             G.vrbench_off(self.pack)          # a start that never ran the game left VR Bench on (2026-12-12)
+        SE.remove(self.pack, self.exe)
         if self._tour():
             T.stop(self.game, why)
             F.result(self.game)

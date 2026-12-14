@@ -5,23 +5,31 @@
 > 🔧 **0.x, being built.** Every file it changes is backed up first, and **Undo** puts it back.
 
 It finds the best-looking settings a PC VR game can hold at your headset's frame rate. **You stay at the controls**:
-the app's window stays on top and tells you each step in one line, with one button. You start the game and walk to
-the place it names, then press **DONE**. The app measures every frame while you stand still, changes one setting, and
-when a setting needs the game started again it asks you to close the game and press **CLOSED**. It never starts,
-closes or drives your game itself, and never touches your saves. At the end it leaves the best settings in place.
+the app's window stays on top and tells you each step in one line, with one button. You start the game and go where
+you want it tuned, then press **DONE**. The app measures every frame while you stand still, changes one setting, and
+when a setting needs the game started again it asks you to close the game and press **CLOSED**. It never presses
+anything in your game and never touches your saves. At the end it leaves the best settings in place and a small window
+shows what it changed.
 
 ## How a run goes
 
-1. Pick the game, your headset and the frame rate; press **Start**. The top line says roughly how many times you will
-   start the game (Resident Evil Village: about 3).
-2. **"Start the game and go to <the place>. Press DONE when you are standing there."** DONE only counts once the game
-   is drawing to the headset. A game with no named places says "go where you want it tuned". **Skip this place**
-   leaves a place out.
+1. Pick the game, **No AI**, your headset and the frame rate (your headset's refresh rate); press **Start**. The line
+   under the step says about how many times you will start the game.
+2. **"Start the game and go where you want it tuned. Press DONE when you are standing there."** Press **Start the game
+   (pretend headset)** (or start it your own way), load your save and go anywhere you like: the heavier the place, the
+   better the result holds elsewhere. DONE only counts once you are really playing (not on the title screen, a menu, a
+   dialog or a loading screen). **Skip this place** leaves it out.
 3. **"Stand still and don't touch anything: measuring, 30 s."** Face the same way each time you come back.
-4. **"Close the game. Press CLOSED when it is closed."** CLOSED only counts once the game has really gone. The app
-   changes the setting, then step 2 again.
-5. **"All done."** The result is in the window: where it started, what it tried, what helped, before and after.
+4. **"Close the game. Press CLOSED when it is closed."** CLOSED only counts once the game has really gone (its icon off
+   the taskbar). The app changes one setting in the game's own settings file, then step 2 again, at the same place.
+5. **"Keep playing: go back to where you tuned it."** A step with no restart: press DONE again there.
+6. **ALL DONE!** A small window shows the frame rate at the start and the end, every setting changed (from what to
+   what), and the gains as **biggest contributors** and **small gains**. The whole story is in the main window.
    **Stop** ends the run at any point and leaves your game running; with the game closed, **Undo** puts every file back.
+
+It lowers what you will notice least first and keeps going until the frame rate holds. Where the game has a small
+reader for it (Resident Evil Village), it checks after every start that the game really uses each changed setting, and
+puts back one the game ignored.
 
 ## Which games
 

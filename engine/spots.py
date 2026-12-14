@@ -103,9 +103,16 @@ def find(game, pack):
     return added
 
 
+GUIDED_ENV = "OPTIMIZER_GUIDED"     # set by guided mode: the person picks the place, so only "where you are" counts
+
+
 def active(game):
-    """The spots the tour visits, in list order."""
-    return [s for s in load(game) if not s.get("struck") and not s.get("gone")]
+    """The spots the tour visits, in list order. In guided mode only the person's own "here" spot (Tefa 2026-12-14:
+    "player has to decide where to tune the game and can do it in the intro of the game if they want to")."""
+    spots = [s for s in load(game) if not s.get("struck") and not s.get("gone")]
+    if os.environ.get(GUIDED_ENV) == "1":
+        spots = [s for s in spots if (s.get("reach") or {}).get("kind") == "here"]
+    return spots
 
 
 def get(game, sid):

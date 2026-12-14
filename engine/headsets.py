@@ -118,7 +118,10 @@ def sim_apply(game, pid, target):
     if not os.path.isfile(_sim_backup(game)):
         with open(_sim_backup(game), "w", encoding="utf-8") as f:
             json.dump({"existed": text is not None, "text": text, "when": time.time()}, f)
-    cur.update({"render_width": p["per_eye"][0], "render_height": p["per_eye"][1], "preview_fps": int(target)})
+    cur.update({"render_width": p["per_eye"][0], "render_height": p["per_eye"][1], "preview_fps": int(target),
+                # its head keys only in its own window (Tefa 2026-12-14: "i'm clipping through everything"): with the
+                # default it also read W A S D typed into the game, so the head walked through walls with the player
+                "input_polling": "preview"})
     if p.get("sim_profile"):
         cur["headset_profile"] = p["sim_profile"]       # one the simulator knows, measured
     cur.update(p.get("sim") or {})                        # a headset it does not know: its view from public specs

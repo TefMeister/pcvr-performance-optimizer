@@ -39,3 +39,41 @@ so, short by 3.8 ms). REFramework's picture size stayed at 100%. The two runs ag
   place (one named save: keep more, e.g. the castle, the village square in daylight, a fight); see a cutscene or a
   death (none came).
 - Ideas: more named saves for Village; a processor-side lever for REFramework if one exists (none in its VR config).
+
+# 2026-12-14: the game's own Graphics settings, the reader, three no-AI runs (pretend headset)
+
+Build PC, Village with the Visceral mod as installed (b239), OpenXR Simulator 1.7.1. Optimizer 0.1.26 (built during
+the session). All numbers from the frame meter, 30 s standing still per reading `[measured 2026-12-14]`.
+
+## What the game really uses (the reader, `packs/resident-evil-village/optimizer_live.lua`)
+
+The game's Graphics menu matched config.ini for every setting (Tefa's screenshots, 19:22). The running game differs in
+two: anti-aliasing (menu FXAA + TAA, the game NONE) and volumetric lighting (menu High, TransparentBufferQuality NONE):
+REFramework's VR forces both off (`VR_ForceAntiAliasing`, `VR_ForceVolumetrics`; its VR.cpp sets TAA / FXAA_TAA to NONE
+and the transparent buffer to NONE every frame). Reflections and contact shadows read CUSTOM in the running game for
+the menu's On. The game also reports FilmGrainEnable and ChromaticAberration true with the menu's Film Noise off (not
+looked at yet: are they drawn?). First reading kept: `village-live-2026-12-14-first.json`. `[measured, n=1]`
+
+In play: a player object exists behind the main menu too (the first in-play check read the main menu's load question
+as play); in play now also needs no menu screen drawn in the last second. Screens seen: GUIMainMenu, GUIDialog (the load
+question), GUIPCExit (always there in the menu), GUISceneLoading + FadeInOutBlack (loading and the chapter card),
+GUICaption / GUITutorial (in play). `[measured, n=1]`
+
+## The runs (no AI, target 72)
+
+| when | headset | place | start | end | changes kept |
+| --- | --- | --- | --- | --- | --- |
+| 19:33 | Quest 3 (2064 x 2208) | Tefa's spot (light) | 81.7 a second, slowest 1% 62.9, card 64% | the same | none: processor-limited by the old rule |
+| 19:47 | Dream Air (3840 x 3552) | Tefa's spot | 63.0, slowest 1% 53.8, card 97% | 83.8, slowest 1% 65.0 | shadows Max -> Low (+3.2 in three steps), picture 100% -> 80% (+12.1), mesh Max -> Low (+5.0) |
+| 20:29 | Dream Air | the latest save (Claude driving as the user) | 65.0, slowest 1% 57.9, card 97% | 90.0, slowest 1% 82.4, card 91% | shadows Max -> High (+1.9; Mid gave nothing and went back), picture 100% -> 80% (+23.1: 90% gave 80.5 / 69.5) |
+
+The 20:29 run went past the target (90 for 72): at 90% picture size every frame was on time but the slowest 1% read
+69.5 against the 69.8 then asked, and at 90 the card's 91% read as "no room". Fixed in 0.1.26 (95% of the target for
+the slowest 1%; a run 15% over the target with its slowest frames at the target has room). With that rule the 20:29
+run would have stopped at 90% picture size. `[verified-numerically, the two readings in tests/seen_test.py]`
+
+The Dream Air's picture size is by far the biggest lever in Village; shadows and mesh quality are worth 2-5 a second
+each, the rest untried (never reached). The 19:47 run lowered shadows and mesh to Low under the old 97% rule while the
+processor was already the limit: with 95% it would likely have stopped earlier. `[inferred-static]`
+
+Menu presses on the pretend headset often need a second press (Tefa's keys and VR Bench's buttons alike, F-453).
