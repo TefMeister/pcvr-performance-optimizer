@@ -238,6 +238,25 @@ The source, in this repository (the download zip carries the finished app, not `
 Tests: `python tests/<name>_test.py` for each part, `tests\app_test.ps1` for the window, and `tests/dry_run.py`, a
 whole run by Claude Code against a pretend game (it spends a few tokens).
 
+## Virus scanners may flag this download
+
+We asked about 74 virus scanners about this download (version v0.1.26, asked 2026-12-26). Most find nothing, and neither does Windows' own scanner. These flag it as possibly not safe:
+
+- `PCVRPerformanceOptimizer-AI-assisted-0.1.26.zip`: Bkav: W32.Malware.F0828313; Kingsoft: malware.kb.c.954; Malwarebytes: MachineLearning/Anomalous.100%
+- `PCVRPerformanceOptimizer-Standalone-0.1.26.zip`: Bkav: W32.Malware.F0828313; Kingsoft: malware.kb.c.954; Malwarebytes: MachineLearning/Anomalous.100%
+
+Every label above is a general one, a guess from the file's shape, not the name of one particular known virus. Small, new programs without a paid maker's certificate get such labels, and so do tools that reach into a running game. We do not pay for a certificate, so this will likely stay.
+
+What you can do:
+
+- Read the source in this repository; the download is built from it.
+- Ask the scanners yourself: look the file's fingerprint (SHA-256) up at virustotal.com.
+- A newer version is a new file and can get other answers than the ones above.
+- If your own virus scanner stops it, do not switch the scanner off for us. Open an issue here instead.
+
+Fingerprint of `PCVRPerformanceOptimizer-AI-assisted-0.1.26.zip`: `40711c4bbc8662ac85cb6f80219eb909a1d49ce09e202a38f918c8e2537d0c90`
+Fingerprint of `PCVRPerformanceOptimizer-Standalone-0.1.26.zip`: `68cbbe81c0655d7cb61acbcc827bf863486c0e09df18718291730ae90c1eb429`
+
 ## Credits
 
 - [OpenXR Simulator](https://github.com/elliotttate/OpenXR-Simulator) by elliotttate, from webhead2oo9's
