@@ -16,7 +16,6 @@ runtimes_for_run(): the OpenXR runtimes a headset run may compare. A Quest reach
 time, so only runtimes that ride the same connection are offered: the active runtime, and SteamVR when it is
 installed (Virtual Desktop and Link both feed it). The pretend headset has one runtime: no runtime choice there.
 """
-import glob
 import os
 
 from engine import pack as P

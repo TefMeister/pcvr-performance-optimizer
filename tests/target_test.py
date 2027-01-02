@@ -41,7 +41,6 @@ def main():
     os.makedirs(os.environ["OPTIMIZER_PRETEND_HOME"])
     open(os.path.join(os.environ["OPTIMIZER_PRETEND_SAVES"], "SaveGameData_0.sav"), "w").write("x")
     from engine import settings as C
-    from engine import pack as P
     from engine import read as R
     from engine import decide as D
     from engine import tour as T
